@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tark - Messagerie</title>
+<meta name="description" content="Tark, la messagerie simple avec ton numéro de téléphone.">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fraunces:ital,wght@0,600;1,600&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f6f5f0;
+  --bg2:#eeede7;
+  --bg3:#e4e3dc;
+  --card:#ffffff;
+  --border:#e0dfd8;
+  --text:#18180f;
+  --text2:#72716a;
+  --text3:#b0afa8;
+  --accent:#ff5c35;
+  --accent2:#e04820;
+  --accentbg:#fff3f0;
+  --blue:#3b6ef0;
+  --green:#2cb67d;
+  --red:#e84040;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow:0 2px 8px rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.10),0 0 0 1px rgba(0,0,0,.04);
+  --r:14px;
+}
+
+html,body{min-height:100%;font-family:'Outfit',sans-serif;font-size:15px;color:var(--text);background:var(--bg)}
+body{display:flex;flex-direction:column;min-height:100vh}
+/* ════════════════════════════
+   AUTH
+════════════════════════════ */
+#auth-screen {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(135deg,#fff8f6 0%,#f6f5f0 50%,#f0f5ff 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+  z-index: 9999;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#auth-screen.hidden { display: none !important; }
+
+/* Quand l'écran devient visible, on force le mode Flex au centre */
+#auth-screen.visible { 
+  opacity: 1 !important; 
+  pointer-events: auto !important; 
+  display: flex !important; 
+  align-items: center !important; 
+  justify-content: center !important; 
+}
+
+.auth-wrap {
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  box-sizing: border-box;
+  margin: auto;
+}
+
+.auth-brand { text-align: center; margin-bottom: 32px; }
+.auth-brand .brand-name { font-family: 'Fraunces',serif; font-size: 2.8rem; font-weight: 600; color: var(--text); letter-spacing: -1px; line-height: 1; }
+.auth-brand .brand-name span { color: var(--accent); font-style: italic; }
+.auth-brand p { font-size: .88rem; color: var(--text2); margin-top: 8px; }
+
+.auth-card { background: var(--card); border-radius: 24px; box-shadow: var(--shadow-lg); overflow: hidden; width: 100%; }
+
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)}
+.auth-tab{padding:16px;border:none;background:none;font-family:'Outfit',sans-serif;
+  font-size:.9rem;font-weight:500;color:var(--text3);cursor:pointer;transition:all .2s;
+  position:relative}
+.auth-tab::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;
+  background:var(--accent);transform:scaleX(0);transition:transform .25s;border-radius:2px}
+.auth-tab:hover{color:var(--text2);background:var(--bg)}
+.auth-tab.active{color:var(--text);font-weight:600;background:var(--card)}
+.auth-tab.active::after{transform:scaleX(1)}
+
+.auth-body{padding:28px}
+
+.auth-av-zone{width:72px;height:72px;border-radius:50%;border:2px dashed var(--border);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 auto 24px;
+  overflow:hidden;background:var(--bg);font-size:1.6rem;transition:all .2s;flex-shrink:0}
+.auth-av-zone:hover{border-color:var(--accent);background:var(--accentbg)}
+.auth-av-zone img{width:100%;height:100%;object-fit:cover}
+
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-size:.72rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.6px}
+.inp{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;
+  padding:11px 14px;font-family:'Outfit',sans-serif;font-size:.95rem;color:var(--text);
+  outline:none;width:100%;transition:all .2s}
+.inp:focus{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 4px rgba(255,92,53,.08)}
+.inp::placeholder{color:var(--text3)}
+textarea.inp{resize:vertical;min-height:72px}
+
+.btn-main{width:100%;padding:13px;background:var(--accent);color:white;border:none;
+  border-radius:10px;font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:600;
+  cursor:pointer;transition:all .2s;margin-top:4px;letter-spacing:.2px}
+.btn-main:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(255,92,53,.3)}
+.btn-main:active{transform:translateY(0)}
+.btn-main:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+
+.btn-ghost{padding:9px 18px;background:none;border:1.5px solid var(--border);border-radius:10px;
+  font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;
+  color:var(--text);transition:all .2s}
+.btn-ghost:hover{border-color:var(--text2);background:var(--bg2)}
+
+.auth-err{font-size:.8rem;color:var(--red);margin-top:10px;min-height:16px;text-align:center}
+
+/* ════════════════════════════
+   APP SHELL
+════════════════════════════ */
+#app{display:none;flex-direction:column;flex:1}
+
+.topbar{position:sticky;top:0;z-index:200;height:58px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.brand{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;
+  color:var(--text);letter-spacing:-.5px;cursor:pointer}
+.brand span{color:var(--accent);font-style:italic}
+.topbar-r{display:flex;align-items:center;gap:6px}
+
+.tbtn{width:38px;height:38px;border-radius:50%;border:none;background:none;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:all .15s;font-size:1.1rem}
+.tbtn:hover{background:var(--bg2);color:var(--text)}
+.tbtn.accent{background:var(--accent);color:white;font-size:.95rem;font-weight:700}
+.tbtn.accent:hover{background:var(--accent2)}
+
+.top-av{width:34px;height:34px;border-radius:50%;object-fit:cover;cursor:pointer;
+  border:2px solid var(--border);transition:all .2s;display:block}
+.top-av:hover{border-color:var(--accent)}
+
+/* ════════════════════════════
+   LAYOUT
+════════════════════════════ */
+.main{display:flex;justify-content:center;padding:16px 12px 80px;
+  max-width:620px;margin:0 auto;width:100%}
+.feed{flex:1;width:100%;display:flex;flex-direction:column;gap:16px;min-width:0}
+.sidebar{display:none}
+
+
+
+.page{display:none}.page.active{display:block;flex:1;overflow-y:auto;overflow-x:hidden}
+
+/* ════════════════════════════
+   SIDEBAR
+════════════════════════════ */
+.scard{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;overflow:hidden}
+
+.me-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.sav{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--border);
+  background:var(--bg2);flex-shrink:0}
+.sname{font-weight:600;font-size:.92rem}
+.shandle{font-size:.78rem;color:var(--text2)}
+.sdivider{height:1px;background:var(--border);margin:14px 0}
+.stitle{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.7px;
+  color:var(--text3);margin-bottom:12px}
+
+.sugg{display:flex;align-items:center;gap:10px;padding:6px 0}
+.sugg-av{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--border);
+  flex-shrink:0;background:var(--bg2);cursor:pointer;transition:opacity .15s}
+.sugg-av:hover{opacity:.8}
+.sugg-info{flex:1;min-width:0}
+.sugg-name{font-size:.86rem;font-weight:500;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;cursor:pointer;color:var(--text)}
+.sugg-name:hover{text-decoration:underline}
+.sugg-sub{font-size:.75rem;color:var(--text2)}
+.follow-btn{font-size:.78rem;font-weight:600;color:var(--accent);background:none;border:none;
+  cursor:pointer;white-space:nowrap;padding:5px 10px;border-radius:20px;
+  transition:background .15s}
+.follow-btn:hover{background:var(--accentbg)}
+
+/* ════════════════════════════
+   CREATE BAR
+════════════════════════════ */
+.create-bar{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:14px 16px;display:flex;align-items:center;gap:12px}
+.cav{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--border);
+  flex-shrink:0;background:var(--bg2)}
+.fake-inp{flex:1;background:var(--bg);border:1.5px solid var(--border);border-radius:20px;
+  padding:9px 16px;font-size:.9rem;color:var(--text3);cursor:pointer;
+  transition:all .2s;user-select:none}
+.fake-inp:hover{border-color:var(--accent);color:var(--text2);background:var(--accentbg)}
+.pic-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);
+  background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:1rem;transition:all .2s;flex-shrink:0}
+.pic-btn:hover{border-color:var(--accent);background:var(--accentbg)}
+.pic-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ════════════════════════════
+   POST CARD
+════════════════════════════ */
+.pcard{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);
+  overflow:hidden;transition:box-shadow .2s}
+.pcard:hover{box-shadow:var(--shadow-lg)}
+
+.pheader{display:flex;align-items:center;gap:11px;padding:14px 16px}
+.pav{width:40px;height:40px;border-radius:50%;object-fit:cover;
+  border:2px solid var(--border);cursor:pointer;flex-shrink:0;background:var(--bg2);transition:opacity .15s}
+.pav:hover{opacity:.85}
+.pmeta{flex:1;min-width:0}
+.puname{font-weight:600;font-size:.92rem;cursor:pointer;color:var(--text);display:inline}
+.puname:hover{text-decoration:underline}
+.ptime{font-size:.74rem;color:var(--text3);margin-top:1px}
+.del-btn{width:32px;height:32px;border-radius:50%;border:none;background:none;
+  cursor:pointer;color:var(--text3);display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;transition:all .15s;flex-shrink:0}
+.del-btn:hover{background:var(--bg2);color:var(--red)}
+
+.pimg{width:100%;display:block;background:var(--bg2);max-height:540px;object-fit:cover}
+.pimg-landscape{aspect-ratio:4/3;object-fit:cover}
+
+.pbody{padding:12px 16px}
+.pactions{display:flex;align-items:center;gap:4px;margin-bottom:10px}
+.act-btn{display:flex;align-items:center;gap:5px;padding:6px 10px;border:none;
+  background:none;border-radius:8px;cursor:pointer;font-family:'Outfit',sans-serif;
+  font-size:.82rem;font-weight:500;color:var(--text2);transition:all .15s}
+.act-btn:hover{background:var(--bg);color:var(--text)}
+.act-btn.liked{color:var(--red)}
+.act-btn .ico{font-size:1.1rem;line-height:1}
+.pcaption{font-size:.9rem;line-height:1.55;color:var(--text);margin-bottom:6px}
+.pcaption strong{font-weight:600;cursor:pointer;margin-right:5px}
+.pcaption strong:hover{text-decoration:underline}
+.more-comments{font-size:.8rem;color:var(--text3);cursor:pointer;display:block;margin-bottom:4px}
+.more-comments:hover{color:var(--text2)}
+
+/* ════════════════════════════
+   COMMENTS
+════════════════════════════ */
+.csec{border-top:1px solid var(--border);padding:12px 16px;display:none}
+.csec.open{display:block}
+.citem{display:flex;gap:9px;margin-bottom:10px}
+.cav{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--border);
+  flex-shrink:0;background:var(--bg2)}
+.cbubble{flex:1;background:var(--bg);border-radius:10px;padding:8px 11px}
+.cuname{font-size:.78rem;font-weight:600;cursor:pointer;margin-right:5px}
+.cuname:hover{text-decoration:underline}
+.ctext{font-size:.85rem;color:var(--text);line-height:1.4}
+.ctime{font-size:.7rem;color:var(--text3);margin-top:3px}
+.cinp-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.cinp{flex:1;background:var(--bg);border:1.5px solid var(--border);border-radius:20px;
+  padding:8px 14px;font-family:'Outfit',sans-serif;font-size:.85rem;color:var(--text);
+  outline:none;transition:all .2s}
+.cinp:focus{border-color:var(--accent);background:var(--card)}
+.cinp::placeholder{color:var(--text3)}
+.csend{padding:8px 14px;background:var(--accent);color:white;border:none;border-radius:20px;
+  font-size:.8rem;font-weight:600;cursor:pointer;transition:background .15s;font-family:'Outfit',sans-serif}
+.csend:hover{background:var(--accent2)}
+
+/* ════════════════════════════
+   MODAL
+════════════════════════════ */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;
+  display:none;align-items:center;justify-content:center;padding:20px;
+  backdrop-filter:blur(6px);animation:fdin .18s}
+@keyframes fdin{from{opacity:0}to{opacity:1}}
+.modal-bg.open{display:flex}
+.mbox{background:var(--card);border-radius:24px;padding:28px;max-width:500px;width:100%;
+  box-shadow:var(--shadow-lg);animation:mup .22s ease}
+@keyframes mup{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.mtitle{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;margin-bottom:20px;color:var(--text)}
+
+.img-drop{width:100%;aspect-ratio:16/10;border:2px dashed var(--border);border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;background:var(--bg);overflow:hidden;margin-bottom:16px;transition:all .2s;
+  position:relative}
+.img-drop:hover{border-color:var(--accent);background:var(--accentbg)}
+.img-drop img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.drop-ph{text-align:center;color:var(--text3);pointer-events:none}
+.drop-ph .dico{font-size:2.2rem;margin-bottom:8px}
+.drop-ph p{font-size:.85rem}
+.drop-ph small{font-size:.75rem;opacity:.7}
+
+.mbtns{display:flex;gap:10px;margin-top:18px}
+.mbtns .btn-main{flex:1;margin-top:0}
+
+/* ════════════════════════════
+   PROFILE
+════════════════════════════ */
+.profile-card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:28px}
+.profile-top{display:flex;align-items:flex-start;gap:22px;margin-bottom:22px;flex-wrap:wrap}
+.pav-wrap{position:relative;flex-shrink:0}
+.big-av{width:88px;height:88px;border-radius:50%;object-fit:cover;
+  border:3px solid var(--border);background:var(--bg2)}
+.av-edit{position:absolute;bottom:2px;right:2px;width:26px;height:26px;border-radius:50%;
+  background:var(--accent);color:white;border:2px solid white;display:flex;
+  align-items:center;justify-content:center;cursor:pointer;font-size:.65rem;transition:background .15s}
+.av-edit:hover{background:var(--accent2)}
+.pinfo{flex:1;min-width:160px}
+.p-fullname{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;color:var(--text);line-height:1.2;margin-bottom:2px}
+.p-handle{font-size:.85rem;color:var(--text2);margin-bottom:8px}
+.p-bio{font-size:.88rem;color:var(--text);line-height:1.55}
+.pstats{display:flex;gap:0;flex-wrap:wrap}
+.stat .n{font-weight:700;font-size:1.15rem;color:var(--text);display:block}
+.stat .l{font-size:.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.pgrid-item{aspect-ratio:1;object-fit:cover;width:100%;cursor:pointer;
+  background:var(--bg2);transition:opacity .18s;display:block}
+.pgrid-item:hover{opacity:.8}
+.pgrid-ph{aspect-ratio:1;background:var(--bg2);display:flex;align-items:center;
+  justify-content:center;font-size:1.5rem;color:var(--text3);cursor:pointer}
+
+/* ════════════════════════════
+   BOTTOM NAV (mobile)
+════════════════════════════ */
+.bnav{display:flex;position:fixed;bottom:0;left:0;right:0;height:60px;
+  background:rgba(255,255,255,.95);backdrop-filter:blur(16px);
+  border-top:1px solid var(--border);z-index:100;justify-content:space-around;align-items:center}
+
+.bnav-btn{display:flex;flex-direction:column;align-items:center;padding:8px 20px;
+  cursor:pointer;color:var(--text3);border:none;background:none;font-size:.62rem;
+  gap:3px;transition:color .15s}
+.bnav-btn.active,.bnav-btn:hover{color:var(--accent)}
+.bnav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* ════════════════════════════
+   EMPTY / SKELETON
+════════════════════════════ */
+.empty{text-align:center;padding:52px 20px;color:var(--text3)}
+.empty .ei{font-size:2.8rem;margin-bottom:12px}
+.empty p{font-size:.9rem}
+.skel{background:linear-gradient(90deg,var(--bg2) 25%,var(--bg3) 50%,var(--bg2) 75%);
+  background-size:200%;animation:shim 1.3s infinite;border-radius:8px}
+@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ════════════════════════════
+   TOAST
+════════════════════════════ */
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(12px);
+  background:var(--text);color:white;padding:10px 22px;border-radius:24px;font-size:.85rem;
+  font-weight:500;z-index:9999;opacity:0;transition:all .28s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--green)}
+.toast.err{background:var(--red)}
+
+input[type=file]{display:none}
+
+/* ════════════════════════════
+   ADMIN PANEL
+════════════════════════════ */
+.admin-panel{background:linear-gradient(135deg,#0f0f1a 0%,#1a1128 100%);
+  border-radius:var(--r);box-shadow:var(--shadow-lg);overflow:hidden;margin-top:0}
+.admin-topbar{display:flex;align-items:center;gap:12px;padding:18px 22px;
+  border-bottom:1px solid rgba(255,255,255,.08)}
+.admin-badge{background:linear-gradient(135deg,#ff5c35,#ff2d7a);
+  color:white;font-size:.65rem;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;padding:4px 10px;border-radius:20px}
+.admin-title{font-family:'Fraunces',serif;font-size:1.1rem;color:white;flex:1}
+.admin-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.08)}
+.admin-stat{padding:16px 20px;text-align:center}
+.admin-stat .n{font-family:'Fraunces',serif;font-size:1.8rem;font-weight:600;
+  color:white;display:block;line-height:1}
+.admin-stat .l{font-size:.7rem;color:rgba(255,255,255,.4);text-transform:uppercase;
+  letter-spacing:.8px;margin-top:4px;display:block}
+.admin-tabs{display:flex;gap:0;border-bottom:1px solid rgba(255,255,255,.08);padding:0 22px}
+.admin-tab{padding:12px 16px;background:none;border:none;font-family:'Outfit',sans-serif;
+  font-size:.82rem;font-weight:500;color:rgba(255,255,255,.4);cursor:pointer;
+  position:relative;transition:color .2s}
+.admin-tab::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:var(--accent);transform:scaleX(0);transition:transform .22s;border-radius:2px}
+.admin-tab.active{color:white}
+.admin-tab.active::after{transform:scaleX(1)}
+.admin-content{padding:16px}
+/* user rows */
+.admin-user-row{display:flex;align-items:center;gap:12px;padding:10px 12px;
+  border-radius:10px;transition:background .15s;cursor:pointer}
+.admin-user-row:hover{background:rgba(255,255,255,.06)}
+.admin-uav{width:38px;height:38px;border-radius:50%;object-fit:cover;
+  border:2px solid rgba(255,255,255,.1);flex-shrink:0;background:rgba(255,255,255,.08)}
+.admin-uinfo{flex:1;min-width:0}
+.admin-uname{font-weight:600;font-size:.88rem;color:white;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.admin-uhandle{font-size:.75rem;color:rgba(255,255,255,.4)}
+.admin-uposts{font-size:.75rem;color:rgba(255,255,255,.5);flex-shrink:0;text-align:right}
+.admin-uposts strong{color:var(--accent);font-size:.88rem;display:block}
+.admin-del-u{width:28px;height:28px;border-radius:50%;border:none;background:rgba(232,64,64,.15);
+  color:rgba(232,64,64,.7);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;transition:all .15s;flex-shrink:0}
+.admin-del-u:hover{background:rgba(232,64,64,.35);color:#e84040}
+/* post rows */
+.admin-post-row{display:flex;align-items:center;gap:12px;padding:10px 12px;
+  border-radius:10px;transition:background .15s}
+.admin-post-row:hover{background:rgba(255,255,255,.06)}
+.admin-thumb{width:48px;height:48px;border-radius:8px;object-fit:cover;
+  flex-shrink:0;background:rgba(255,255,255,.08);display:flex;align-items:center;
+  justify-content:center;color:rgba(255,255,255,.3);font-size:1.2rem}
+.admin-post-info{flex:1;min-width:0}
+.admin-post-by{font-size:.78rem;color:rgba(255,255,255,.5);margin-bottom:2px}
+.admin-post-cap{font-size:.85rem;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-post-meta{font-size:.72rem;color:rgba(255,255,255,.35);flex-shrink:0;text-align:right;line-height:1.6}
+.admin-del-p{width:28px;height:28px;border-radius:50%;border:none;background:rgba(232,64,64,.15);
+  color:rgba(232,64,64,.7);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;transition:all .15s;flex-shrink:0}
+.admin-del-p:hover{background:rgba(232,64,64,.35);color:#e84040}
+.admin-empty{text-align:center;padding:32px;color:rgba(255,255,255,.3);font-size:.88rem}
+.admin-search{width:100%;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:10px;padding:9px 14px;font-family:'Outfit',sans-serif;font-size:.88rem;
+  color:white;outline:none;margin-bottom:12px;transition:all .2s}
+.admin-search:focus{border-color:var(--accent);background:rgba(255,255,255,.1)}
+.admin-search::placeholder{color:rgba(255,255,255,.25)}
+
+/* ── FOLLOW ── */
+.follow-action-btn{padding:9px 22px;border-radius:20px;border:none;font-family:'Outfit',sans-serif;
+  font-size:.88rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.2px}
+.follow-action-btn.follow{background:var(--accent);color:white}
+.follow-action-btn.follow:hover{background:var(--accent2);transform:translateY(-1px)}
+.follow-action-btn.following{background:var(--bg2);color:var(--text2);border:1.5px solid var(--border)}
+.follow-action-btn.following:hover{background:#ffe5e0;color:var(--red);border-color:var(--red)}
+
+/* ── SUBSCRIPTIONS ── */
+.subs-section{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.subs-tabs{display:flex;border-bottom:1px solid var(--border)}
+.subs-tab{flex:1;padding:13px;border:none;background:none;font-family:'Outfit',sans-serif;
+  font-size:.86rem;font-weight:500;color:var(--text3);cursor:pointer;transition:all .2s;position:relative}
+.subs-tab::after{content:'';position:absolute;bottom:0;left:15%;right:15%;height:2px;
+  background:var(--accent);transform:scaleX(0);transition:transform .22s;border-radius:2px}
+.subs-tab.active{color:var(--text);font-weight:600}
+.subs-tab.active::after{transform:scaleX(1)}
+.subs-list{padding:8px 12px;max-height:320px;overflow-y:auto}
+.subs-item{display:flex;align-items:center;gap:10px;padding:8px 4px;border-radius:10px;
+  transition:background .15s;cursor:pointer}
+.subs-item:hover{background:var(--bg)}
+.subs-av{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid var(--border);
+  flex-shrink:0;background:var(--bg2)}
+.subs-info{flex:1;min-width:0}
+.subs-name{font-size:.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subs-handle{font-size:.75rem;color:var(--text2)}
+.subs-empty{text-align:center;padding:28px;color:var(--text3);font-size:.86rem}
+
+/* ════════════════════════════
+   MESSAGERIE (style WhatsApp)
+════════════════════════════ */
+.tbtn svg{width:20px;height:20px}
+.ib{width:38px;height:38px;border-radius:50%;border:none;background:none;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:1rem;transition:background .15s,color .15s}
+.ib:hover{background:var(--bg2);color:var(--text)}
+.ib:disabled{opacity:.4;cursor:not-allowed}
+.ib svg,.wa-search svg,.wa-fab svg,.ch-send svg,.bm svg,.wa-prev svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib svg,.wa-search svg,.wa-fab svg,.ch-send svg{width:20px;height:20px}
+svg.fill circle{fill:currentColor;stroke:none}
+
+.bnav-btn{position:relative}
+.bnav-badge{position:absolute;top:2px;left:calc(50% + 4px);min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:700;align-items:center;justify-content:center;padding:0 5px;border:2px solid var(--card);box-sizing:border-box}
+
+.wa-wrap{max-width:620px;margin:0 auto;width:100%;padding-bottom:90px}
+.wa-search{display:flex;align-items:center;gap:10px;margin:12px 12px 4px;padding:0 14px;background:var(--card);border:1.5px solid var(--border);border-radius:14px;color:var(--text3);transition:border-color .2s}
+.wa-search:focus-within{border-color:var(--accent)}
+.wa-search input{flex:1;min-width:0;border:none;outline:none;background:none;padding:12px 0;font-family:inherit;font-size:.95rem;color:var(--text)}
+.wa-list{margin-top:8px;background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.wa-row{display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .15s}
+.wa-row:last-child{border-bottom:none}
+.wa-row:hover{background:var(--bg)}
+.wa-av{width:48px;height:48px;border-radius:50%;object-fit:contain;background:var(--bg2);flex-shrink:0}
+.wa-av.sm{width:38px;height:38px}
+.wa-mid{flex:1;min-width:0}
+.wa-top,.wa-bot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wa-bot{margin-top:2px}
+.wa-name{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-time{font-size:.72rem;color:var(--text3);flex-shrink:0}
+.wa-time.new{color:var(--accent);font-weight:600}
+.wa-prev{display:flex;align-items:center;gap:4px;min-width:0;font-size:.84rem;color:var(--text2)}
+.wa-prev .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-prev.new{color:var(--text);font-weight:500}
+.wa-prev svg{width:16px;height:16px;color:var(--text3);flex-shrink:0;stroke-width:2.2}
+.wa-badge{background:var(--accent);color:#fff;font-size:.7rem;font-weight:600;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 6px;flex-shrink:0}
+.wa-empty{text-align:center;color:var(--text3);font-size:.88rem;padding:52px 24px;line-height:1.6}
+.wa-empty b{display:block;color:var(--text2);font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;margin-bottom:4px}
+.wa-fab{position:fixed;right:max(16px,calc(50% - 294px));bottom:76px;width:54px;height:54px;border-radius:50%;border:none;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(255,92,53,.35);z-index:150;transition:all .2s}
+.wa-fab:hover{background:var(--accent2);transform:translateY(-1px)}
+.wa-fab svg{width:24px;height:24px}
+
+#chat-screen{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:400;background:var(--bg)}
+.ch{max-width:620px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--border);border-right:1px solid var(--border)}
+.ch-head{display:flex;align-items:center;gap:10px;padding:9px 10px;padding-top:max(9px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0}
+.ch-who{flex:1;min-width:0;cursor:pointer}
+.ch-who .nm{font-weight:600;font-size:.95rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-who .st{font-size:.74rem;color:var(--text3);height:15px;line-height:15px}
+.ch-who .st.typing{color:var(--accent);font-weight:500}
+.ch-msgs{flex:1;min-height:0;overflow-y:auto;padding:10px 12px 8px;display:flex;flex-direction:column}
+.ch-day{display:flex;justify-content:center;margin:12px 0 6px}
+.ch-day span{font-size:.72rem;color:var(--text2);background:var(--bg2);padding:4px 12px;border-radius:10px}
+.ch-empty{margin:auto;color:var(--text3);font-size:.88rem;text-align:center;padding:24px}
+.bub-row{display:flex;margin-top:2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bub-row.first{margin-top:8px}
+.bub-row.out{justify-content:flex-end}
+.bub{max-width:80%;padding:7px 11px 6px;border-radius:16px;font-size:.92rem;line-height:1.4;word-break:break-word;white-space:pre-wrap;pointer-events:none}
+.bub.in{background:var(--card);border:1px solid var(--border);color:var(--text)}
+.bub.out{background:var(--accent);color:#fff}
+.bub.in.first{border-top-left-radius:4px}
+.bub.out.first{border-top-right-radius:4px}
+.bm{float:right;margin:8px 0 -3px 12px;font-size:.66rem;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;line-height:1}
+.bub.in .bm{color:var(--text3)}
+.bub.out .bm{color:rgba(255,255,255,.72)}
+.bm svg{width:15px;height:15px;stroke-width:2.2}
+.bub.out .bm svg.seen{color:#fff;stroke-width:2.8}
+.pin-row{display:flex;flex-direction:column;margin-top:8px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pin-row.out{align-items:flex-end}
+.pin-row.in{align-items:flex-start}
+.pin-row img{width:84px;height:84px;object-fit:contain;pointer-events:none}
+.pin-row .pt{font-size:.66rem;color:var(--text3);padding:0 4px}
+.ch-edit{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 4px 16px;background:var(--accentbg);border-top:1px solid var(--border);font-size:.8rem;color:var(--accent2);font-weight:600;flex-shrink:0}
+.ch-foot{position:relative;flex-shrink:0;background:var(--card);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.ch-row{display:flex;align-items:center;gap:6px;padding:8px 10px}
+.ch-input{flex:1;min-width:0;padding:11px 16px;border-radius:22px;border:1.5px solid var(--border);background:var(--bg);font-family:inherit;font-size:.92rem;color:var(--text);outline:none;transition:border-color .2s,background .2s}
+.ch-input:focus{border-color:var(--accent);background:var(--card)}
+.ch-input:disabled{opacity:.6}
+.ch-send{width:42px;height:42px;border-radius:50%;border:none;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .2s}
+.ch-send:hover{background:var(--accent2)}
+.ch-send:disabled{opacity:.4;cursor:not-allowed}
+.ch-pins{display:none;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px;border-bottom:1px solid var(--border)}
+.ch-pins img{width:46px;height:46px;object-fit:contain;cursor:pointer;border-radius:12px;background:var(--bg);padding:4px;transition:transform .15s}
+.ch-pins img:hover{transform:scale(1.1)}
+
+.wa-sheet-bg{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.35);z-index:998;display:flex;align-items:flex-end;justify-content:center}
+.wa-sheet{background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:420px;padding:8px 0 max(8px,env(safe-area-inset-bottom));box-shadow:var(--shadow-lg)}
+.wa-grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:8px auto 6px}
+.wa-sheet button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:14px 18px;border:none;border-top:1px solid var(--border);background:none;color:var(--text);font-family:inherit;font-size:.95rem;cursor:pointer}
+.wa-sheet button:first-of-type{border-top:none}
+.wa-sheet button:hover{background:var(--bg)}
+.wa-sheet button.danger{color:var(--red)}
+.wa-sheet img{width:20px;height:20px;object-fit:contain}
+
+/* ── v2 : réponses, réactions, présence, filtres ── */
+.tbtn svg{width:20px;height:20px}
+.wa-chips{display:flex;gap:8px;padding:10px 12px 0}
+.wa-chips button{border:1.5px solid var(--border);background:var(--card);color:var(--text2);font-family:inherit;font-size:.82rem;font-weight:500;padding:6px 14px;border-radius:18px;cursor:pointer;transition:all .15s}
+.wa-chips button.on{background:var(--accentbg);border-color:var(--accent);color:var(--accent2);font-weight:600}
+.wa-chips span{margin-left:6px;background:var(--accent);color:#fff;border-radius:9px;font-size:.68rem;padding:1px 6px;font-weight:600}
+.wa-end{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.pinic{display:flex;color:var(--text3)}
+.pinic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wa-sec{padding:8px 16px 4px;font-size:.72rem;font-weight:700;color:var(--accent);background:var(--bg);border-bottom:1px solid var(--border);letter-spacing:.5px}
+.wa-avw{position:relative;flex-shrink:0;display:flex}
+.wa-avw .dot{position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:var(--green);border:2px solid var(--card)}
+.wa-prev.on{color:var(--green);font-weight:500}
+
+#msg-banner{position:fixed;top:10px;left:50%;transform:translate(-50%,-140%);width:calc(100% - 24px);max-width:420px;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:10px 14px;display:flex;align-items:center;gap:12px;z-index:600;cursor:pointer;transition:transform .3s}
+#msg-banner.show{transform:translate(-50%,0)}
+#msg-banner .bn-tx{min-width:0;display:flex;flex-direction:column}
+#msg-banner b{font-size:.9rem}
+#msg-banner span{font-size:.82rem;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ch-who .st.online{color:var(--green);font-weight:500}
+.ch-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.ch-body .ch-msgs{flex:1}
+.ch-down{position:absolute;right:14px;bottom:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text2);box-shadow:var(--shadow);align-items:center;justify-content:center;cursor:pointer}
+.ch-down svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ch-down .wa-badge{position:absolute;top:-8px;right:-4px}
+.ch-empty b{display:block;color:var(--text2);font-family:'Fraunces',serif;font-size:1.1rem;font-weight:600;margin-bottom:12px}
+.qk{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.qk button{border:1.5px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-size:.88rem;padding:8px 16px;border-radius:18px;cursor:pointer;transition:all .15s}
+.qk button:hover{border-color:var(--accent);color:var(--accent2)}
+
+.ch-input{resize:none;max-height:120px;line-height:1.35;overflow-y:auto;display:block;border-radius:20px;padding:10px 16px}
+.ch-edit{gap:8px}
+.ch-edit .bar-tx{flex:1;min-width:0;display:flex;flex-direction:column;border-left:3px solid var(--accent);padding-left:10px}
+.ch-edit .bar-tx b{font-size:.76rem}
+.ch-edit .bar-tx span{font-size:.82rem;font-weight:400;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.bub-wrap{display:flex;flex-direction:column;max-width:80%;min-width:0}
+.bub-row.out .bub-wrap,.pin-row.out .bub-wrap{align-items:flex-end}
+.pin-row.in .bub-wrap{align-items:flex-start}
+.bub-wrap .bub{max-width:100%}
+.pin-row.first{margin-top:8px}
+.pin-row{margin-top:2px}
+.bub a{color:inherit;text-decoration:underline;pointer-events:auto;word-break:break-all}
+.bub.in a{color:var(--blue)}
+.rq{display:block;white-space:normal;background:rgba(0,0,0,.06);border-left:3px solid var(--accent);border-radius:8px;padding:5px 8px;margin:0 0 5px;font-size:.8rem;cursor:pointer;pointer-events:auto;overflow:hidden}
+.rq b{display:block;font-size:.74rem;color:var(--accent2);font-weight:600}
+.rq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--text2)}
+.bub.out .rq{background:rgba(255,255,255,.2);border-left-color:#fff}
+.bub.out .rq b{color:#fff}
+.bub.out .rq span{color:rgba(255,255,255,.92)}
+.rx{display:flex;gap:4px;margin-top:-7px;padding:0 8px;position:relative;z-index:1}
+.rx button{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:1px 6px;font-size:.78rem;display:flex;align-items:center;gap:3px;cursor:pointer;line-height:1.5;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.08))}
+.rx button.on{border-color:var(--accent);background:var(--accentbg)}
+.rx i{font-style:normal;font-size:.68rem;color:var(--text2)}
+.bub-row.flash .bub{animation:wa-flash 1.2s}
+@keyframes wa-flash{0%,60%{box-shadow:0 0 0 4px rgba(255,92,53,.35)}100%{box-shadow:0 0 0 0 transparent}}
+
+.wa-emo{display:flex;justify-content:space-around;padding:6px 12px 10px}
+.wa-sheet .wa-emo button{width:auto;padding:6px 8px;border:none;font-size:1.55rem;border-radius:50%;line-height:1;display:block;background:none}
+.wa-sheet .wa-emo button.on{background:var(--accentbg)}
+.wa-sheet .wa-emo + button{border-top:1px solid var(--border)}
+
+/* ── v3 : numéro de téléphone, profil, contacts ── */
+.phone-row{display:flex;gap:8px}
+.phone-row select.inp{flex:0 0 108px;width:108px;padding-left:10px;padding-right:4px}
+.phone-row input.inp{flex:1;min-width:0}
+.su-av{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:18px}
+.su-av img{width:76px;height:76px;border-radius:50%;object-fit:cover;cursor:pointer;background:var(--bg2)}
+.su-av button{border:none;background:none;color:var(--accent);font-family:inherit;font-weight:600;font-size:.84rem;cursor:pointer;width:auto;padding:2px}
+.set-h{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text2);margin:0 16px 8px}
+.set-box{border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:22px;background:var(--card)}
+.ct-ico{width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pf-bar{padding:6px 8px;background:var(--card)}
+.pf-top{display:flex;flex-direction:column;align-items:center;padding:24px 16px 20px;background:var(--card);border-bottom:1px solid var(--border);gap:3px}
+.pf-avw{position:relative;margin-bottom:10px}
+.pf-av{width:116px;height:116px;border-radius:50%;object-fit:cover;background:var(--bg2);display:block}
+.pf-cam{position:absolute;right:0;bottom:2px;width:36px;height:36px;border-radius:50%;border:3px solid var(--card);background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.pf-name{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;text-align:center;word-break:break-word}
+.pf-num{color:var(--text2);font-size:.92rem}
+.pf-st{font-size:.8rem;color:var(--text3)}
+.pf-st.on{color:var(--green);font-weight:500}
+.pf-list,.pf-acts{margin-top:8px;background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.pf-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border)}
+.pf-row:last-child{border-bottom:none}
+.pf-row.edit{cursor:pointer}
+.pf-row.edit:hover{background:var(--bg)}
+.pf-row small{display:block;font-size:.7rem;color:var(--text3);margin-bottom:2px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.pf-row .v{font-size:.95rem;word-break:break-word}
+.pf-row .pen{margin-left:auto;color:var(--text3);flex-shrink:0;display:flex}
+.pf-act{display:block;width:100%;text-align:left;padding:14px 16px;border:none;border-bottom:1px solid var(--border);background:none;font-family:inherit;font-size:.95rem;cursor:pointer;color:var(--text)}
+.pf-act:last-child{border-bottom:none}
+.pf-act:hover{background:var(--bg)}
+.pf-act.red{color:var(--red)}
+.pf-act.main{color:var(--accent2);font-weight:600}
+.wa-sheet .lbl-s{font-size:.78rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin:6px 0 12px}
+.wa-sheet .lbl-m{font-size:.74rem;font-weight:600;color:var(--text2);margin-bottom:4px}
+.wa-sheet .ef-b{width:auto;flex:1;justify-content:center;border:1.5px solid var(--border);border-radius:12px;padding:12px;font-weight:600}
+.wa-sheet .ef-b:first-of-type{border-top:1.5px solid var(--border)}
+.wa-sheet .ef-b.ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ch-pins{max-height:150px;overflow-y:auto}
+.ch-pins button{font-size:1.5rem;background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:10px;line-height:1}
+.ch-pins button:hover{background:var(--bg)}
+
+/* ══════ v4 : concept final (barre E, profil 3) ══════ */
+:root{--bg:#f4f1ea;--bg2:#e9e5da;--border:#e6e2d8;--text:#16140f;--text2:#6f6a5e;--text3:#aaa597}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px}
+.wa-av,.wa-av.sm{border-radius:32%}
+.fr i{color:var(--accent);font-style:normal}
+.pg{max-width:620px;margin:0 auto;padding:0 0 110px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 16px 12px}
+.hd h1{font-family:'Fraunces',serif;font-weight:600;font-size:1.7rem;letter-spacing:-.5px;line-height:1.1}
+.hd-r{display:flex;gap:8px;align-items:center}
+.hb{width:34px;height:34px;border-radius:11px;border:1px solid var(--border);background:var(--card);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
+.hb svg,.newp svg,.sri svg,.pf-share svg,.danger-card svg,.srow>svg,#ct-sync svg,.soi svg,.sc-av svg,.pf-row .pen svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.newp{background:var(--accent);color:#fff;border:none;border-radius:14px;padding:8px 13px;font-family:inherit;font-weight:600;font-size:.82rem;display:flex;align-items:center;gap:5px;cursor:pointer}
+.newp svg{width:14px;height:14px;stroke-width:2.6}
+.lb2{font-size:.68rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.7px;margin:14px 16px 8px}
+.wa-search{margin:2px 12px 8px}
+
+/* barre du bas : variante E */
+.bnav{height:auto;background:var(--card);backdrop-filter:none;border-top:1px solid var(--border);border-radius:22px 22px 0 0;padding:9px 10px calc(12px + env(safe-area-inset-bottom));align-items:flex-start}
+.bnav-btn{flex:1;flex-direction:column;align-items:center;gap:3px;padding:0;font-family:inherit;font-size:.62rem;font-weight:500;color:var(--text3)}
+.bnav-btn .t{position:relative;width:46px;height:30px;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.bnav-btn.active{color:var(--accent);font-weight:600}
+.bnav-btn.active .t{background:#ffe9e1}
+.bnav-btn svg{width:19px;height:19px}
+.bnav-badge{top:-6px;left:auto;right:-4px;min-width:17px;height:17px;border-radius:9px;font-size:.58rem;padding:0 4px;border-color:var(--card)}
+.toast{bottom:92px}
+
+/* connexion / inscription */
+#auth-screen{background:var(--bg)}
+#auth-screen.visible{align-items:stretch !important}
+.au{width:100%;max-width:420px;min-height:100%;padding:calc(26px + env(safe-area-inset-top)) 24px 24px;display:flex;flex-direction:column}
+.au-brand{font-size:1.3rem;letter-spacing:-.4px}
+.au-form{display:flex;flex-direction:column;flex:1;padding-top:30px}
+.au-h{font-size:2.3rem;line-height:1.02;letter-spacing:-1px}
+.au-h.sm{font-size:2rem}
+.au-sub{font-size:.88rem;color:var(--text2);margin:10px 0 18px}
+.au-form .lb2{margin:16px 0 2px}
+.uf{display:flex;align-items:center;gap:10px;border-bottom:1.5px solid #cfcabd;padding:6px 0 8px;transition:border-color .2s}
+.uf:focus-within{border-color:var(--accent)}
+.uf input{flex:1;min-width:0;border:none;outline:none;background:none;font-family:inherit;font-size:1.05rem;color:var(--text);padding:2px 0}
+.uf input::placeholder{color:var(--text3)}
+.uf select.cc{border:none;outline:none;background:var(--border);border-radius:8px;padding:5px 6px;font-family:inherit;font-weight:600;font-size:.82rem;color:var(--text);cursor:pointer}
+.au-sp{flex:1;min-height:20px}
+.au-form .pill{height:48px;border:none;border-radius:24px;background:var(--text);color:var(--bg);font-family:inherit;font-weight:600;font-size:.95rem;cursor:pointer;transition:transform .15s,opacity .15s}
+.au-form .pill:hover{transform:translateY(-1px)}
+.au-form .pill:disabled{opacity:.5;cursor:not-allowed}
+.au-form .pill.or{background:var(--accent);color:#fff}
+.au-alt{text-align:center;font-size:.85rem;color:var(--text2);margin-top:14px}
+.au-alt button{border:none;background:none;color:var(--accent);font-family:inherit;font-weight:600;font-size:inherit;cursor:pointer;padding:0}
+.su-row{display:flex;align-items:center;gap:14px;margin:18px 0 0;cursor:pointer}
+.su-row .wa-av{width:64px;height:64px;border-radius:21px;object-fit:cover}
+.su-t{font-size:.82rem;color:var(--text2);line-height:1.4}
+.su-t b{color:var(--accent);font-weight:600}
+
+/* messages */
+.on-row{display:flex;gap:14px;overflow-x:auto;padding:0 16px 4px}
+.on-it{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.68rem;cursor:pointer;flex-shrink:0}
+.on-it .wa-av{width:42px;height:42px}
+.wa-avw .dot{background:var(--accent);border-color:var(--bg);width:11px;height:11px;right:-2px;top:-2px;bottom:auto}
+.th-list{padding:0 12px}
+.th{display:flex;align-items:center;gap:11px;padding:10px 12px;margin-bottom:8px;position:relative;cursor:pointer;transition:background .15s}
+.th:hover{background:#fdfcf9}
+.th.un::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:2px;background:var(--accent)}
+.th .wa-av{width:42px;height:42px}
+.th .m{flex:1;min-width:0}
+.th .n,.th .p{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.th .nm{font-weight:600;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .tm{font-size:.68rem;color:var(--text3);flex-shrink:0;display:flex;align-items:center;gap:4px}
+.th .tm.new{color:var(--accent);font-weight:600}
+.th .pv{font-size:.8rem;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.th .pv.new{color:var(--text);font-weight:500}
+.th .you{color:var(--text3)}
+.cnt{background:var(--text);color:#fff;font-size:.62rem;font-weight:600;min-width:17px;height:17px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;flex-shrink:0}
+.pinic{display:flex;color:var(--text3)}
+.pinic svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* contacts */
+.syncc{margin:0 12px 6px;padding:15px;background:var(--text);color:var(--bg);border-radius:18px;position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:10px}
+.sc-tx{display:flex;flex-direction:column;gap:4px;max-width:62%}
+.sc-tx b{font-size:1.05rem;line-height:1.15;font-weight:600}
+.sc-tx span{font-size:.76rem;opacity:.7}
+#ct-sync{align-self:flex-start;margin-top:8px;background:var(--accent);color:#fff;border:none;border-radius:14px;padding:8px 13px;font-family:inherit;font-weight:600;font-size:.8rem;display:flex;gap:6px;align-items:center;cursor:pointer}
+.sc-av{position:relative;width:76px;flex-shrink:0}
+.sc-av i{position:absolute;width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;border:2px solid var(--text)}
+.sc-av i:first-child{top:0;right:0;background:#e8eefe;color:#3b6ef0}
+.sc-av i:last-child{top:34px;right:30px;background:#fff4db;color:#c27a00}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.ccard{padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;min-width:0}
+.ccard b{font-size:.88rem;font-weight:600;word-break:break-word}
+.ccard .sub{font-size:.7rem;color:var(--text2)}
+.wa-avw.big .wa-av{width:50px;height:50px}
+.th .ct-ico{width:42px;height:42px;border-radius:14px}
+.th .ct-ico svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sync-sh{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.sh-t{font-size:1.15rem;padding:6px 16px 2px}
+.sh-s{font-size:.78rem;color:var(--text2);padding:0 16px 12px}
+.wa-sheet .so{display:flex;align-items:center;gap:12px;width:auto;margin:0 14px 8px;border:1px solid var(--border);border-radius:14px;padding:11px 12px;font-weight:500;font-size:.9rem}
+.wa-sheet .so:first-of-type{border-top:1px solid var(--border)}
+.soi{width:32px;height:32px;border-radius:10px;background:#ffe9e1;color:#e04820;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* profil : en-tête orange pleine largeur */
+.pf3{max-width:620px;margin:0 auto;padding-bottom:110px}
+.pf3-hd{position:relative;background:var(--accent);height:166px;border-radius:0 0 30px 30px;padding:calc(14px + env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;color:#fff}
+.hb.wb{background:rgba(255,255,255,.22);border:none;color:#fff}
+.pf3-av{position:absolute;left:18px;bottom:-37px;width:76px;height:76px;border-radius:25px;border:4px solid var(--bg);object-fit:cover;background:var(--bg2)}
+.pf3-body{padding:48px 18px 0}
+.pf3-name{font-size:1.7rem;line-height:1.05;letter-spacing:-.5px;word-break:break-word}
+.pf3-num{display:inline-block;margin-top:9px;background:#ffe9e1;color:#e04820;border-radius:12px;padding:5px 11px;font-size:.84rem;font-weight:500}
+.pf-card{margin:16px 12px 10px;overflow:hidden}
+.pf-card .pf-row{border-bottom:1px solid var(--border)}
+.pf-share{margin:0 12px;width:calc(100% - 24px);height:44px;border:1.5px solid var(--text);border-radius:22px;background:none;font-family:inherit;font-weight:600;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:var(--text)}
+.pf-acts2{margin:0 12px;overflow:hidden}
+
+/* réglages */
+.set-card{margin:0 12px;overflow:hidden}
+.srow{display:flex;align-items:center;gap:11px;padding:12px 14px;width:100%;border:none;background:none;border-bottom:1px solid var(--border);font-family:inherit;color:var(--text);text-align:left;cursor:pointer}
+.srow:last-child{border-bottom:none}
+.sri{width:30px;height:30px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text2);flex-shrink:0}
+.srt{flex:1;min-width:0}
+.srt b{display:block;font-size:.88rem;font-weight:600}
+.srt span{font-size:.72rem;color:var(--text3)}
+.srow>svg{color:var(--text3)}
+.sw{width:40px;height:24px;border-radius:12px;border:none;background:#cfcabd;position:relative;cursor:pointer;flex-shrink:0;transition:background .2s;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:var(--accent)}
+.sw.on::after{transform:translateX(16px)}
+.danger-card{margin:16px 12px 0;width:calc(100% - 24px);display:flex;align-items:center;gap:11px;background:#fdecea;color:#e84040;border:none;border-radius:16px;padding:13px 14px;font-family:inherit;text-align:left;cursor:pointer}
+.danger-card b{display:block;font-size:.88rem}
+.danger-card span{font-size:.72rem;opacity:.8}
+
+/* conversation */
+.ch-head{border-bottom:none;background:var(--bg);gap:9px}
+.ch-head .ib{width:32px;height:32px;border-radius:10px;background:var(--card);border:1px solid var(--border)}
+.ch-head .wa-av.sm{width:36px;height:36px}
+.ch-who .st.online{color:var(--text2);font-weight:400}
+#convo-avw{display:flex}
+#convo-avw .dot{display:none}
+#convo-avw.on .dot{display:block}
+.ch-day{background:none;margin:8px 0 10px;gap:10px;align-items:center}
+.ch-day::before,.ch-day::after{content:"";flex:1;height:1px;background:var(--border)}
+.ch-day span{background:none;padding:0;font-size:.7rem;color:var(--text3)}
+.bub{border-radius:16px;padding:8px 12px}
+.bub.in.first,.bub.out.first{border-radius:16px}
+.bub.out{background:var(--text);color:var(--bg)}
+.bub.out a{color:#ffd9cb}
+.bub.out .rq{background:rgba(255,255,255,.12);border-left-color:var(--accent)}
+.bub.out .rq b{color:#ffb59f}
+.mt{font-size:.62rem;color:var(--text3);margin:3px 4px 6px}
+.bub-row.out .mt{text-align:right}
+.ch-foot{background:none;border-top:none;padding:0 10px max(12px,env(safe-area-inset-bottom))}
+.ch-pins{background:var(--card);border:1px solid var(--border);border-radius:16px;margin-bottom:8px}
+.ch-row{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:5px 5px 5px 8px}
+.ch-input{border:none;background:none;padding:9px 6px}
+.ch-input:focus{border:none;background:none}
+.ch-send{background:var(--text);width:38px;height:38px}
+.ch-send:hover{background:#2c2a22}
+.ch-edit{background:var(--card);border:1px solid var(--border);border-radius:14px;margin:0 10px 8px}
+.ch-down{border-radius:14px}
+#msg-banner .wa-av{width:36px;height:36px}
+.fr{font-family:'Fraunces',serif;font-weight:600;letter-spacing:-.4px}
+.on-row{margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH ══ -->
+<div id="auth-screen">
+  <div class="au">
+    <div class="au-brand fr">Tar<i>k</i></div>
+
+    <div class="au-form" id="form-login">
+      <h1 class="au-h fr">Bon<br>retour<i>.</i></h1>
+      <p class="au-sub">Ton numéro suffit pour te retrouver.</p>
+      <label class="lb2">Numéro</label>
+      <div class="uf"><select id="login-cc" class="cc" aria-label="Indicatif"></select><input id="login-tel" type="tel" inputmode="tel" placeholder="6 12 34 56 78" autocomplete="tel-national"/></div>
+      <label class="lb2">Mot de passe</label>
+      <div class="uf"><input id="login-pwd" type="password" placeholder="••••••••" autocomplete="current-password"/></div>
+      <div class="auth-err" id="login-err"></div>
+      <div class="au-sp"></div>
+      <button class="pill" id="btn-login">Continuer →</button>
+      <div class="au-alt">Nouveau ici ? <button id="go-signup">Crée ton profil</button></div>
+    </div>
+
+    <div class="au-form" id="form-signup" style="display:none">
+      <h1 class="au-h sm fr">Crée ton<br>profil<i>.</i></h1>
+      <div class="su-row" id="su-row"><img id="su-av" class="wa-av" alt=""/><div class="su-t">Ajoute une photo<br><b>ou garde tes initiales</b></div></div>
+      <input type="file" id="su-photo" accept="image/*" style="display:none"/>
+      <label class="lb2">Nom affiché</label>
+      <div class="uf"><input id="su-name" placeholder="Léa Martin" maxlength="30" autocomplete="name"/></div>
+      <label class="lb2">Numéro</label>
+      <div class="uf"><select id="su-cc" class="cc" aria-label="Indicatif"></select><input id="su-tel" type="tel" inputmode="tel" placeholder="6 12 34 56 78" autocomplete="tel-national"/></div>
+      <label class="lb2">Mot de passe</label>
+      <div class="uf"><input id="su-pwd" type="password" placeholder="6 caractères minimum" autocomplete="new-password"/></div>
+      <div class="auth-err" id="signup-err"></div>
+      <div class="au-sp"></div>
+      <button class="pill or" id="btn-signup">Créer mon compte →</button>
+      <div class="au-alt">Déjà un compte ? <button id="go-login">Se connecter</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <div class="page active" id="page-messages"></div>
+  <div class="page" id="page-contacts"></div>
+  <div class="page" id="page-profile"></div>
+  <div class="page" id="page-settings"></div>
+
+  <nav class="bnav">
+    <button class="bnav-btn active" id="bnav-chats"><span class="t"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span id="bnav-chats-dot" class="bnav-badge" style="display:none"></span></span>Messages</button>
+    <button class="bnav-btn" id="bnav-contacts"><span class="t"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></span>Contacts</button>
+    <button class="bnav-btn" id="bnav-profile"><span class="t"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Profil</button>
+  </nav>
+</div>
+
+<div id="chat-screen"></div>
+
+<input type="file" id="av-edit-input" accept="image/*"/>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase,ref,set,get,onValue,update,remove,off,push }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const db=getDatabase(initializeApp({
+  apiKey:"AIzaSyC-AOmgQO3sNpAEWk43TbkBczBiasI80WQ",
+  authDomain:"bark-afa26.firebaseapp.com",
+  databaseURL:"https://bark-afa26-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"bark-afa26",
+  storageBucket:"bark-afa26.firebasestorage.app",
+  messagingSenderId:"704693233028",
+  appId:"1:704693233028:web:8b1f2c4dfcecc7428629d1"
+},'tark_msg1'));
+
+// ── STATE ──────────────────────────────────────────────────
+let myId=null,myData=null;
+let currentChatCid=null,chatSyncTimer=null,currentChatRef=null,openConvoSeq=0;
+
+// ── UTILS ──────────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const esc=s=>(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function timeAgo(ts){
+  if(!ts) return '';
+  const diff=Math.max(0,Date.now()-ts);
+  const s=Math.floor(diff/1000);
+  if(s<10) return 'à l\'instant';
+  if(s<60) return `il y a ${s}s`;
+  const m=Math.floor(s/60);
+  if(m<60) return `il y a ${m} min`;
+  const h=Math.floor(m/60);
+  if(h<24) return `il y a ${h}h`;
+  const d=Math.floor(h/24);
+  if(d<7) return `il y a ${d}j`;
+  const w=Math.floor(d/7);
+  if(w<5) return `il y a ${w} sem`;
+  const dt=new Date(ts);
+  return dt.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+}
+const ago=ts=>{
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<60)return 'à l\'instant';
+  if(s<3600)return Math.floor(s/60)+'min';
+  if(s<86400)return Math.floor(s/3600)+'h';
+  return Math.floor(s/86400)+'j';
+};
+const DEFAV=`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='20' fill='%23e4e3dc'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-size='20' fill='%23b0afa8'>👤</text></svg>`;
+
+function toast(msg,type=''){
+  const t=$('toast');t.textContent=msg;
+  t.className='toast'+(type?' '+type:'')+' show';
+  setTimeout(()=>{t.className='toast'+(type?' '+type:'');},2800);
+}
+
+// ── CONFIRMATION CUSTOM (remplace window.confirm) ───────────
+function confirmCustom(message, opts={}){
+  return new Promise(resolve=>{
+    const old=document.getElementById('confirm-modal');
+    if(old) old.remove();
+
+    const danger = opts.danger!==false; // par défaut le bouton OK est rouge (action destructive)
+    const okLabel = opts.okLabel || 'OK';
+    const cancelLabel = opts.cancelLabel || 'Annuler';
+
+    const overlay=document.createElement('div');
+    overlay.id='confirm-modal';
+    overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px';
+    overlay.innerHTML=`
+      <div style="background:var(--card);border-radius:18px;padding:22px 20px;max-width:360px;width:100%;box-shadow:var(--shadow-lg)">
+        <div style="font-size:.92rem;color:var(--text);line-height:1.5;white-space:pre-line;margin-bottom:18px">${esc(message)}</div>
+        <div style="display:flex;gap:8px">
+          <button data-confirm-cancel style="flex:1;padding:11px;border-radius:11px;border:1.5px solid var(--border);background:none;color:var(--text2);font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer">${esc(cancelLabel)}</button>
+          <button data-confirm-ok style="flex:1;padding:11px;border-radius:11px;border:none;background:${danger?'var(--red)':'var(--accent)'};color:white;font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer">${esc(okLabel)}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+
+    const finish=val=>{ overlay.remove(); resolve(val); };
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) finish(false); });
+    overlay.querySelector('[data-confirm-cancel]').addEventListener('click', ()=>finish(false));
+    overlay.querySelector('[data-confirm-ok]').addEventListener('click', ()=>finish(true));
+  });
+}
+
+// ── COMPRESS ───────────────────────────────────────────────
+function compress(file,maxW=900,q=0.72){
+  return new Promise(res=>{
+    // Try blob URL first (better HEIC/format support), fallback to FileReader
+    const tryDraw=(src,cleanup)=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        if(w>maxW){h=Math.round(h*maxW/w);w=maxW;}
+        if(h>maxW){w=Math.round(w*maxW/h);h=maxW;}
+        const canvas=document.createElement('canvas');
+        canvas.width=w; canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        // White bg fixes black images from PNG transparency / HEIC / color profiles
+        ctx.fillStyle='#fff';
+        ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        if(cleanup) cleanup();
+        res(canvas.toDataURL('image/jpeg',q));
+      };
+      img.onerror=()=>{
+        if(cleanup) cleanup();
+        // Last resort: return original as base64 uncompressed
+        const r2=new FileReader();
+        r2.onload=e2=>res(e2.target.result);
+        r2.readAsDataURL(file);
+      };
+      img.src=src;
+    };
+    // Use blob URL — handles more formats & avoids EXIF base64 issues
+    const url=URL.createObjectURL(file);
+    tryDraw(url,()=>URL.revokeObjectURL(url));
+  });
+}
+
+// ── TÉLÉPHONE, NOMS, AVATARS ───────────────────────────────
+const CCS=[['FR','33'],['BE','32'],['CH','41'],['LU','352'],['DE','49'],['ES','34'],['IT','39'],['PT','351'],['GB','44'],['US','1'],['CA','1'],['MA','212'],['DZ','213'],['TN','216'],['SN','221'],['CI','225']];
+const ccOptions=()=>CCS.map(([n,c])=>`<option value="${c}">${n} +${c}</option>`).join('');
+let contactNames={},profCache={};
+
+// Texte saisi → identifiant « indicatif + numéro » (chiffres seulement), ou null
+function toPhone(raw,cc){
+  const t=String(raw||'').trim();
+  let d=t.replace(/\D/g,'');
+  if(!d) return null;
+  if(!t.startsWith('+')){
+    if(d.startsWith('00')) d=d.slice(2);
+    else if(d.startsWith('0')) d=cc+d.slice(1);
+    else if(!(d.startsWith(cc)&&d.length>=cc.length+8)) d=cc+d;
+  }
+  return d.length>=8&&d.length<=15?d:null;
+}
+function fmtPhone(id){
+  id=String(id||'');
+  const cc=CCS.map(x=>x[1]).sort((a,b)=>b.length-a.length).find(c=>id.startsWith(c));
+  if(!cc) return '+'+id;
+  const n=id.slice(cc.length);
+  const g=n.length===9?[n[0],...n.slice(1).match(/../g)]:(n.match(/.{1,2}/g)||[n]);
+  return `+${cc} ${g.join(' ')}`;
+}
+const dn=uid=>contactNames[uid]||fmtPhone(uid);
+
+const AVPAL=[['#e8eefe','#3b6ef0'],['#e3f6ee','#2cb67d'],['#fff3f0','#e04820'],['#f3e8ff','#a05cff'],['#fff4db','#c27a00'],['#e0f4f7','#0f8fa3']];
+function initialsAvatar(label,seed){
+  const h=[...String(seed)].reduce((a,c)=>a+c.charCodeAt(0),0)%AVPAL.length;
+  const w=String(label||'').replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/).filter(Boolean);
+  const ini=!w.length||/^[\d ]+$/.test(w.join(' '))?'+':(w[0][0]+(w[1]?w[1][0]:'')).toUpperCase();
+  const [bg,fg]=AVPAL[h];
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='${bg}'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='600' font-size='${ini.length>1?15:18}' fill='${fg}'>${ini.replace(/[<>&]/g,'')}</text></svg>`);
+}
+const avatarFor=(uid,photo,name)=>photo||initialsAvatar(name!==undefined?name:(contactNames[uid]||''),uid);
+
+// ── MOT DE PASSE (haché avec un sel, jamais stocké en clair) ──
+const toHex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+async function hashPwd(pwd,salt){
+  const enc=new TextEncoder();
+  const key=await crypto.subtle.importKey('raw',enc.encode(pwd),'PBKDF2',false,['deriveBits']);
+  return toHex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:100000,hash:'SHA-256'},key,256));
+}
+async function setPwd(id,pwd){
+  const salt=toHex(crypto.getRandomValues(new Uint8Array(12)));
+  await set(ref(db,`msg1/auth/${id}`),{salt,pwd:await hashPwd(pwd,salt)});
+}
+async function verifyPwd(pwd){
+  const s=await get(ref(db,`msg1/auth/${myId}`));
+  return s.exists()&&s.val().pwd===await hashPwd(pwd,s.val().salt);
+}
+async function deleteAccountData(id){
+  await Promise.all(['users','auth','contacts','convos','pins'].map(k=>remove(ref(db,`msg1/${k}/${id}`))));
+}
+
+// ── SESSION ────────────────────────────────────────────────
+const LS='tark_msg1';
+const saveS=()=>{try{localStorage.setItem(LS,JSON.stringify({id:myId}));}catch(e){}};
+const loadS=()=>{try{return JSON.parse(localStorage.getItem(LS));}catch(e){return null;}};
+const clearS=()=>{try{localStorage.removeItem(LS);}catch(e){}};
+
+// ── AUTH ───────────────────────────────────────────────────
+['login-cc','su-cc'].forEach(id=>{ $(id).innerHTML=ccOptions(); });
+let currentTab='login';
+function switchTab(tab){
+  currentTab=tab;
+  $('form-login').style.display=tab==='login'?'flex':'none';
+  $('form-signup').style.display=tab==='signup'?'flex':'none';
+  $('login-err').textContent='';
+  $('signup-err').textContent='';
+}
+$('go-signup').addEventListener('click',()=>switchTab('signup'));
+$('go-login').addEventListener('click',()=>switchTab('login'));
+
+async function doLogin(){
+  const err=$('login-err'); err.textContent='';
+  const id=toPhone($('login-tel').value,$('login-cc').value),pwd=$('login-pwd').value;
+  if(!id||!pwd){ err.textContent='Entre ton numéro et ton mot de passe'; return; }
+  const b=$('btn-login'); b.disabled=true; b.textContent='Connexion...';
+  try{
+    const a=await get(ref(db,`msg1/auth/${id}`));
+    if(!a.exists()){ err.textContent='Aucun compte avec ce numéro'; return; }
+    if(a.val().pwd!==await hashPwd(pwd,a.val().salt)){ err.textContent='Mot de passe incorrect'; return; }
+    const u=await get(ref(db,`msg1/users/${id}`));
+    myId=id; myData=u.val()||{name:'',phone:id,cc:$('login-cc').value}; saveS(); bootApp();
+  }catch(e){ err.textContent=window.crypto?.subtle?'Erreur de connexion':'Une connexion sécurisée (https) est nécessaire'; }
+  finally{ b.disabled=false; b.textContent='Continuer →'; }
+}
+$('btn-login').addEventListener('click',doLogin);
+$('login-pwd').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+let signupPhoto='';
+const refreshSuAv=()=>{ $('su-av').src=avatarFor('new',signupPhoto,$('su-name').value); };
+$('su-name').addEventListener('input',refreshSuAv);
+refreshSuAv();
+$('su-row').addEventListener('click',()=>$('su-photo').click());
+$('su-photo').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value='';
+  if(!f) return;
+  try{ signupPhoto=await compress(f,160,0.75); refreshSuAv(); }catch(err){ toast('Photo illisible','err'); }
+});
+$('btn-signup').addEventListener('click',async()=>{
+  const err=$('signup-err'); err.textContent='';
+  const name=$('su-name').value.trim().slice(0,30),cc=$('su-cc').value,pwd=$('su-pwd').value;
+  const id=toPhone($('su-tel').value,cc);
+  if(!name||!$('su-tel').value.trim()||!pwd){ err.textContent='Remplis tous les champs'; return; }
+  if(!id){ err.textContent='Numéro invalide'; return; }
+  if(pwd.length<6){ err.textContent='Mot de passe trop court (6 min)'; return; }
+  const b=$('btn-signup'); b.disabled=true; b.textContent='Création...';
+  try{
+    if((await get(ref(db,`msg1/auth/${id}`))).exists()){ err.textContent='Ce numéro a déjà un compte'; return; }
+    await setPwd(id,pwd);
+    const u={name,phone:id,cc,photo:signupPhoto,bio:'Disponible',createdAt:Date.now()};
+    await set(ref(db,`msg1/users/${id}`),u);
+    myId=id; myData=u; saveS(); bootApp();
+  }catch(e){ err.textContent=window.crypto?.subtle?'Erreur réseau':'Une connexion sécurisée (https) est nécessaire'; }
+  finally{ b.disabled=false; b.textContent='Créer mon compte →'; }
+});
+
+// ── BOOT APP / LOGOUT ──────────────────────────────────────
+function bootApp(){
+  $('auth-screen').classList.remove('visible');
+  $('auth-screen').classList.add('hidden');
+  $('app').style.display='flex';
+  $('app').style.flexDirection='column';
+  startConvoSync();
+  startPresence();
+  setTimeout(refreshOnline,1200);
+  onlineTimer=setInterval(refreshOnline,45000);
+  showMessages();
+}
+function doLogout(){
+  closeChat();
+  stopConvoSync();
+  stopPresence();
+  if(onlineTimer){ clearInterval(onlineTimer); onlineTimer=null; }
+  onlineMap={};
+  contactNames={}; profCache={};
+  document.title='Tark - Messagerie';
+  myId=null;myData=null;clearS();
+  $('app').style.display='none';
+  $('auth-screen').classList.remove('hidden');
+  $('auth-screen').classList.add('visible');
+  switchTab('login');
+}
+
+function settingsRowHTML({icon,label,sub,id,danger,value}){
+  return `
+    <button id="${id}" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px;padding:14px 16px;border:none;background:var(--card);cursor:pointer;font-family:'Outfit',sans-serif">
+      <div style="width:36px;height:36px;border-radius:10px;background:${danger?'var(--accentbg)':'var(--bg2)'};display:flex;align-items:center;justify-content:center;font-size:1.05rem;flex-shrink:0">${icon}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:.92rem;font-weight:600;color:${danger?'var(--red)':'var(--text)'}">${label}</div>
+        ${sub?`<div style="font-size:.76rem;color:var(--text3);margin-top:1px">${sub}</div>`:''}
+      </div>
+      ${value?`<div style="font-size:.82rem;color:var(--text2);flex-shrink:0">${value}</div>`:''}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.2" style="flex-shrink:0"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>`;
+}
+
+// ── CHANGER LE MOT DE PASSE ──────────────────────────────────
+function openChangePasswordPage(){
+  const page=document.createElement('div');
+  page.id='pwd-page';
+  page.style.cssText='position:fixed;inset:0;z-index:601;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;';
+  page.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--card);flex-shrink:0">
+      <button id="pwd-back" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--bg);cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:var(--text)">←</button>
+      <div style="font-family:'Fraunces',serif;font-size:1.1rem;font-weight:600;color:var(--text)">Changer le mot de passe</div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:24px 16px 100px">
+      <div style="background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px">
+        <div class="field"><label>Mot de passe actuel</label><input class="inp" type="password" id="pwd-old" placeholder="••••••" autocomplete="current-password"/></div>
+        <div class="field"><label>Nouveau mot de passe</label><input class="inp" type="password" id="pwd-new" placeholder="••••••" autocomplete="new-password"/></div>
+        <div class="field" style="margin-bottom:4px"><label>Confirme le nouveau mot de passe</label><input class="inp" type="password" id="pwd-new2" placeholder="••••••" autocomplete="new-password"/></div>
+        <div class="auth-err" id="pwd-err"></div>
+      </div>
+    </div>
+    <div style="padding:14px 16px;border-top:1px solid var(--border);background:var(--card);flex-shrink:0">
+      <button id="pwd-confirm" class="btn-main" style="width:100%">Valider</button>
+    </div>`;
+  document.body.appendChild(page);
+  page.querySelector('#pwd-back').addEventListener('click',()=>page.remove());
+  page.querySelector('#pwd-confirm').addEventListener('click', async()=>{
+    const errEl=page.querySelector('#pwd-err');
+    errEl.textContent='';
+    const oldPwd=page.querySelector('#pwd-old').value;
+    const newPwd=page.querySelector('#pwd-new').value;
+    const newPwd2=page.querySelector('#pwd-new2').value;
+    if(!oldPwd||!newPwd||!newPwd2){errEl.textContent='Remplis tous les champs';return;}
+    if(!(await verifyPwd(oldPwd))){errEl.textContent='Mot de passe actuel incorrect';return;}
+    if(newPwd.length<6){errEl.textContent='Nouveau mot de passe trop court (6 min)';return;}
+    if(newPwd!==newPwd2){errEl.textContent='Les nouveaux mots de passe ne correspondent pas';return;}
+    const btn=page.querySelector('#pwd-confirm');
+    btn.disabled=true;btn.textContent='...';
+    try{
+      await setPwd(myId,newPwd);
+      toast('Mot de passe mis à jour !','ok');
+      page.remove();
+    }catch(e){
+      errEl.textContent='Erreur réseau, réessaie';
+      btn.disabled=false;btn.textContent='Valider';
+    }
+  });
+}
+
+// ── SUPPRIMER MON COMPTE ─────────────────────────────────────
+function openDeleteAccountPage(){
+  const page=document.createElement('div');
+  page.id='delacc-page';
+  page.style.cssText='position:fixed;inset:0;z-index:601;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;';
+  page.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--card);flex-shrink:0">
+      <button id="delacc-back" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--bg);cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:var(--text)">←</button>
+      <div style="font-family:'Fraunces',serif;font-size:1.1rem;font-weight:600;color:var(--red)">Supprimer mon compte</div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:24px 16px 100px">
+      <div style="text-align:center;margin-bottom:22px">
+        <div style="font-size:2.2rem;margin-bottom:10px">⚠️</div>
+        <div style="font-size:.88rem;color:var(--text2);line-height:1.6;max-width:320px;margin:0 auto">Cette action est <strong style="color:var(--text)">définitive et irréversible</strong>. Ton profil, tes annonces et tes messages seront supprimés. Entre ton mot de passe pour confirmer.</div>
+      </div>
+      <div style="background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px">
+        <div class="field" style="margin-bottom:4px"><label>Mot de passe</label><input class="inp" type="password" id="delacc-pwd" placeholder="••••••" autocomplete="current-password"/></div>
+        <div class="auth-err" id="delacc-err"></div>
+      </div>
+    </div>
+    <div style="padding:14px 16px;border-top:1px solid var(--border);background:var(--card);flex-shrink:0">
+      <button id="delacc-confirm" style="width:100%;padding:13px;border-radius:12px;border:none;background:var(--red);color:white;font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer">Supprimer définitivement</button>
+    </div>`;
+  document.body.appendChild(page);
+  page.querySelector('#delacc-back').addEventListener('click',()=>page.remove());
+  page.querySelector('#delacc-confirm').addEventListener('click', async()=>{
+    const errEl=page.querySelector('#delacc-err');
+    errEl.textContent='';
+    const pwd=page.querySelector('#delacc-pwd').value;
+    if(!pwd){errEl.textContent='Entre ton mot de passe';return;}
+    if(!(await verifyPwd(pwd))){errEl.textContent='Mot de passe incorrect';return;}
+    const ok=await confirmCustom('Es-tu vraiment sûr de vouloir supprimer ton compte ? Cette action ne peut pas être annulée.',{okLabel:'Oui, supprimer'});
+    if(!ok) return;
+    const btn=page.querySelector('#delacc-confirm');
+    btn.disabled=true;btn.textContent='Suppression...';
+    try{
+      await deleteAccountData(myId);
+      toast('Compte supprimé','ok');
+      page.remove();
+      doLogout();
+    }catch(e){
+      errEl.textContent='Erreur réseau, réessaie';
+      btn.disabled=false;btn.textContent='Supprimer définitivement';
+    }
+  });
+}
+
+
+// ── NAV ────────────────────────────────────────────────────
+function showPage(p){
+  if(currentChatCid) closeChat();
+  currentPage=p;
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.bnav-btn').forEach(el=>el.classList.remove('active'));
+  $('page-'+p)?.classList.add('active');
+  const map={messages:'bnav-chats',contacts:'bnav-contacts',profile:'bnav-profile',settings:'bnav-profile'};
+  if(map[p]) $(map[p])?.classList.add('active');
+  window.scrollTo(0,0);
+}
+$('bnav-chats').addEventListener('click',showMessages);
+$('bnav-contacts').addEventListener('click',showContacts);
+$('bnav-profile').addEventListener('click',()=>showProfile(myId));
+
+const REPORT_REASONS=['Spam','Propos déplacés','Harcèlement','Faux profil / arnaque','Autre'];
+
+function openReportModal(type, targetUid, extra={}){
+  // type: 'user' ou 'message'
+  const old=document.getElementById('report-modal');
+  if(old) old.remove();
+
+  const overlay=document.createElement('div');
+  overlay.id='report-modal';
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px';
+  overlay.innerHTML=`
+    <div style="background:var(--card);border-radius:18px;padding:20px;max-width:380px;width:100%;box-shadow:var(--shadow-lg)">
+      <div style="font-family:'Fraunces',serif;font-size:1.1rem;font-weight:600;color:var(--text);margin-bottom:4px">${type==='user'?`Signaler ${esc(dn(targetUid))}`:'Signaler ce message'}</div>
+      <div style="font-size:.8rem;color:var(--text2);margin-bottom:14px">Choisis un motif</div>
+      <div id="report-reasons" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
+        ${REPORT_REASONS.map(r=>`<button data-reason="${esc(r)}" style="text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-size:.85rem;cursor:pointer">${esc(r)}</button>`).join('')}
+      </div>
+      <button id="report-cancel" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:none;color:var(--text2);font-family:'Outfit',sans-serif;font-size:.85rem;cursor:pointer">Annuler</button>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.remove(); });
+  $('report-cancel').addEventListener('click', ()=>overlay.remove());
+
+  overlay.querySelectorAll('[data-reason]').forEach(btn=>{
+    btn.addEventListener('click', async()=>{
+      const reason=btn.dataset.reason;
+      const report={
+        type, reason,
+        reportedBy: myId,
+        targetUid,
+        at: Date.now(),
+        status: 'pending'
+      };
+      if(type==='message'){
+        report.cid=extra.cid;
+        report.msgId=extra.msgId;
+        report.text=extra.text||'';
+        report.fromUid=extra.fromUid;
+      }
+      try{
+        const reportKey='r'+Date.now()+Math.random().toString(36).slice(2,8);
+        await set(ref(db,`msg1/reports/${reportKey}`),report);
+        toast('Signalement envoyé, merci','ok');
+      }catch(err){
+        toast('Erreur lors du signalement','err');
+      }
+      overlay.remove();
+    });
+  });
+}
+
+// ── MESSAGES (style WhatsApp) ──────────────────────────────
+let liveConvos=[],reconConvos=[],convoCache=[],convosLoaded=false,contactsCache=null;
+let pinsCache={},chatFilter='all',chatCleanup=null,currentPage='messages';
+let convoRef=null,pinsRef=null,contactsRef=null,knownLast=null,bannerTimer=null,reconTimer=null;
+let presenceTimer=null,presenceBound=false;
+const drafts={};
+const ONLINE_MS=75000;
+const REACTIONS=['👍','❤️','😂','😮','😢','🔥'];
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const ICO={
+  back:'<svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>',
+  dots:'<svg class="fill" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',
+  smile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+  send:'<svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+  checks:'<svg viewBox="0 0 24 24"><polyline points="2 13 7 18 17 6"/><polyline points="12 16 14 18 22 6"/></svg>',
+  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/></svg>',
+  down:'<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>',
+  pin:'<svg viewBox="0 0 24 24"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V6h1a2 2 0 000-4H8a2 2 0 000 4h1v4.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24z"/></svg>'
+};
+
+// ── Utilitaires ────────────────────────────────────────────
+const clock=ts=>new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const startOfDay=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime();};
+function dayLabel(ts){
+  const diff=Math.round((startOfDay(Date.now())-startOfDay(ts))/86400000);
+  if(diff===0) return "Aujourd'hui";
+  if(diff===1) return 'Hier';
+  if(diff<7) return cap(new Date(ts).toLocaleDateString('fr-FR',{weekday:'long'}));
+  return new Date(ts).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+}
+function listTime(ts){
+  if(!ts) return '';
+  const diff=Math.round((startOfDay(Date.now())-startOfDay(ts))/86400000);
+  if(diff===0) return clock(ts);
+  if(diff===1) return 'Hier';
+  if(diff<7) return cap(new Date(ts).toLocaleDateString('fr-FR',{weekday:'long'}));
+  return new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'});
+}
+function seenLabel(ts){
+  if(!ts) return '';
+  if(Date.now()-ts<ONLINE_MS) return 'en ligne';
+  const d=dayLabel(ts);
+  const when=d==="Aujourd'hui"?"aujourd'hui":d==='Hier'?'hier':d.toLowerCase();
+  return `vu ${when} à ${clock(ts)}`;
+}
+// Texte sûr + liens cliquables
+function linkify(text){
+  return esc(text).replace(/https?:\/\/[^\s<"']+/g,u=>{
+    const m=u.match(/[.,;:!?)\]]+$/);
+    const tail=m?m[0]:'';
+    const url=tail?u.slice(0,-tail.length):u;
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${tail}`;
+  });
+}
+
+// Feuille d'actions (menus), avec rangée de réactions optionnelle
+function openSheet(items,opts={}){
+  document.getElementById('wa-sheet')?.remove();
+  const ov=document.createElement('div');
+  ov.id='wa-sheet';
+  ov.className='wa-sheet-bg';
+  const emo=opts.emojis?`<div class="wa-emo">${opts.emojis.map(e=>`<button data-e="${e}" class="${opts.mine===e?'on':''}">${e}</button>`).join('')}</div>`:'';
+  ov.innerHTML=`<div class="wa-sheet"><div class="wa-grab"></div>${emo}${items.map((it,i)=>`<button data-i="${i}" class="${it.danger?'danger':''}">${it.icon?`<img src="${it.icon}" alt=""/>`:''}${esc(it.label)}</button>`).join('')}</div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+  ov.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('click',()=>{ ov.remove(); items[+b.dataset.i].onClick(); }));
+  ov.querySelectorAll('button[data-e]').forEach(b=>b.addEventListener('click',()=>{ ov.remove(); opts.onEmoji?.(b.dataset.e); }));
+}
+
+// Appui long (tactile) ou clic droit sur les éléments d'un conteneur
+function bindLongPress(container,sel,cb){
+  let t=null,fired=false;
+  const clear=()=>{ if(t){ clearTimeout(t); t=null; } };
+  const start=e=>{
+    const el=e.target.closest(sel);
+    if(!el) return;
+    fired=false; clear();
+    t=setTimeout(()=>{ t=null; fired=true; cb(el); },450);
+  };
+  container.addEventListener('touchstart',start,{passive:true});
+  container.addEventListener('mousedown',start);
+  ['touchend','touchmove','touchcancel','mouseup','mouseleave'].forEach(ev=>container.addEventListener(ev,clear,{passive:true}));
+  container.addEventListener('contextmenu',e=>{
+    const el=e.target.closest(sel);
+    if(!el) return;
+    e.preventDefault();
+    if(fired) return;
+    clear(); cb(el);
+  });
+  container.addEventListener('click',e=>{ if(fired){ fired=false; e.stopPropagation(); e.preventDefault(); } },true);
+}
+
+const fail=()=>toast('Erreur, réessaie','err');
+
+// ── Synchronisation temps réel des discussions ─────────────
+function startConvoSync(){
+  stopConvoSync();
+  knownLast=null;
+  convoRef=ref(db,`msg1/convos/${myId}`);
+  pinsRef=ref(db,`msg1/pins/${myId}`);
+  onValue(convoRef,snap=>{
+    const arr=[];
+    snap.forEach(c=>{ arr.push({...c.val(),uid:c.key}); });
+    liveConvos=arr;
+    rebuildConvos();
+  });
+  onValue(pinsRef,snap=>{ pinsCache=snap.val()||{}; rebuildConvos(); });
+  contactsRef=ref(db,`msg1/contacts/${myId}`);
+  onValue(contactsRef,snap=>{
+    contactNames=snap.val()||{};
+    rebuildConvos();
+    if(currentPage==='contacts'){ renderContacts(); loadContactProfiles().then(()=>{ if(currentPage==='contacts') renderContacts(); }); }
+  });
+}
+function stopConvoSync(){
+  if(convoRef) off(convoRef);
+  if(pinsRef) off(pinsRef);
+  if(contactsRef) off(contactsRef);
+  if(reconTimer){ clearTimeout(reconTimer); reconTimer=null; }
+  convoRef=pinsRef=contactsRef=null;
+  liveConvos=[]; reconConvos=[]; convoCache=[]; pinsCache={}; convosLoaded=false; knownLast=null;
+}
+function updateMsgDot(){ rebuildConvos(); }
+
+function rebuildConvos(){
+  const seen=new Set(liveConvos.map(c=>c.uid));
+  convoCache=[...liveConvos,...reconConvos.filter(c=>!seen.has(c.uid))];
+  convosLoaded=true;
+  // Bannière pour un nouveau message reçu hors de la conversation ouverte
+  if(knownLast){
+    liveConvos.forEach(c=>{
+      if((c.lastAt||0)>(knownLast[c.uid]||0)&&c.lastFrom&&c.lastFrom!==myId&&c.read===false&&currentChatCid!==convoId(myId,c.uid)) showBanner(c);
+    });
+  }
+  knownLast={};
+  liveConvos.forEach(c=>{ knownLast[c.uid]=c.lastAt||0; });
+  const n=convoCache.filter(c=>c.read===false).length;
+  const dot=$('bnav-chats-dot');
+  if(dot){ dot.textContent=n>9?'9+':String(n); dot.style.display=n?'flex':'none'; }
+  document.title=n?`(${n}) Tark`:'Tark - Messagerie';
+  if(currentPage==='messages'){ renderConvos(); renderOnline(); }
+}
+
+function showBanner(c){
+  let b=$('msg-banner');
+  if(!b){
+    b=document.createElement('div');
+    b.id='msg-banner';
+    document.body.appendChild(b);
+  }
+  b.innerHTML=`<img class="wa-av sm" src="${esc(avatarFor(c.uid,c.avatar))}" alt=""/><div class="bn-tx"><b>${esc(dn(c.uid))}</b><span>${esc(c.lastMsg||'')}</span></div>`;
+  b.onclick=()=>{ b.classList.remove('show'); openConvo(c.uid); };
+  requestAnimationFrame(()=>b.classList.add('show'));
+  clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(()=>b.classList.remove('show'),4500);
+}
+
+// ── Présence (« en ligne ») ────────────────────────────────
+function presenceBeat(){
+  if(!myId||document.hidden||myData?.hideSeen) return;
+  update(ref(db,`msg1/users/${myId}`),{lastSeen:Date.now()}).catch(()=>{});
+}
+function startPresence(){
+  stopPresence();
+  presenceBeat();
+  presenceTimer=setInterval(presenceBeat,30000);
+  if(!presenceBound){ presenceBound=true; document.addEventListener('visibilitychange',presenceBeat); }
+}
+function stopPresence(){
+  if(presenceTimer){ clearInterval(presenceTimer); presenceTimer=null; }
+}
+
+Object.assign(ICO,{
+  add:'<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+  pen:'<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
+  share:'<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>',
+  sync:'<svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>',
+  file:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+  user1:'<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  users1:'<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>',
+  chat:'<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>',
+  eye:'<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>',
+  out:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>',
+  arr:'<svg viewBox="0 0 24 24" width="16" height="16"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>'
+});
+ICO.send=ICO.up;
+const pageHead=(title,right='')=>`<div class="hd"><h1>${title}</h1><div class="hd-r">${right}</div></div>`;
+
+// ── Liste des messages ─────────────────────────────────────
+let onlineMap={},onlineTimer=null;
+function showMessages(){
+  showPage('messages');
+  $('page-messages').innerHTML=`<div class="pg">
+    ${pageHead('Messages',`<button class="hb" id="btn-search" aria-label="Rechercher">${ICO.search}</button><button class="newp" id="btn-new">${ICO.add}Nouveau</button>`)}
+    <div class="wa-search" id="chat-search-bar" style="display:none">${ICO.search}<input id="chat-search" placeholder="Rechercher une discussion" autocomplete="off"/></div>
+    <div id="online-row"></div>
+    <div class="th-list" id="convos-list"><div class="wa-empty">Chargement…</div></div>
+  </div>`;
+  $('btn-new').addEventListener('click',showContacts);
+  $('btn-search').addEventListener('click',()=>{
+    const bar=$('chat-search-bar'),show=bar.style.display==='none';
+    bar.style.display=show?'flex':'none';
+    if(show) $('chat-search').focus(); else { $('chat-search').value=''; renderConvos(); }
+  });
+  $('chat-search').addEventListener('input',renderConvos);
+  const list=$('convos-list');
+  bindLongPress(list,'.th',el=>openConvoMenu(el.dataset.uid));
+  list.addEventListener('click',e=>{ const el=e.target.closest('.th'); if(el) openConvo(el.dataset.uid); });
+  renderOnline();
+  if(convosLoaded) renderConvos();
+  refreshOnline();
+}
+
+function renderOnline(){
+  const row=$('online-row');
+  if(!row) return;
+  const ids=Object.keys(onlineMap).filter(id=>Date.now()-onlineMap[id]<ONLINE_MS&&id!==myId).slice(0,12);
+  if(!ids.length){ row.innerHTML=''; return; }
+  row.innerHTML=`<div class="lb2" style="margin-top:4px">En ligne</div><div class="on-row">${ids.map(id=>`<div class="on-it" data-uid="${esc(id)}"><span class="wa-avw"><img class="wa-av" src="${esc(avatarFor(id,(profCache[id]||{}).photo))}" alt=""/><i class="dot"></i></span><span>${esc(dn(id).split(' ')[0])}</span></div>`).join('')}</div>`;
+  row.querySelectorAll('.on-it').forEach(el=>el.addEventListener('click',()=>openConvo(el.dataset.uid)));
+}
+async function refreshOnline(){
+  if(!myId||document.hidden) return;
+  const ids=[...new Set([...Object.keys(contactNames),...convoCache.map(c=>c.uid)])].slice(0,40);
+  const next={};
+  await Promise.all(ids.map(async id=>{
+    try{ const s=await get(ref(db,`msg1/users/${id}/lastSeen`)); if(s.exists()) next[id]=s.val(); }catch(e){}
+  }));
+  onlineMap=next;
+  const need=Object.keys(next).filter(id=>Date.now()-next[id]<ONLINE_MS&&!profCache[id]);
+  await Promise.all(need.map(async id=>{ try{ const s=await get(ref(db,`msg1/users/${id}`)); if(s.exists()) profCache[id]=s.val(); }catch(e){} }));
+  if(currentPage==='messages') renderOnline();
+}
+
+function openConvoMenu(uid){
+  const c=convoCache.find(x=>x.uid===uid);
+  const pinned=!!pinsCache[uid];
+  const items=[{label:pinned?'Désépingler':'Épingler en haut',onClick:()=>{
+    (pinned?remove(ref(db,`msg1/pins/${myId}/${uid}`)):set(ref(db,`msg1/pins/${myId}/${uid}`),true)).catch(fail);
+  }}];
+  if(c&&c.read===false&&liveConvos.some(x=>x.uid===uid)) items.push({label:'Marquer comme lu',onClick:()=>{
+    update(ref(db,`msg1/convos/${myId}/${uid}`),{read:true,unread:0}).catch(fail);
+  }});
+  items.push({label:'Voir le profil',onClick:()=>showProfile(uid)});
+  openSheet(items);
+}
+
+function renderConvos(){
+  const list=$('convos-list');
+  if(!list) return;
+  const q=norm(($('chat-search')?.value||'').trim());
+  let convos=[...convoCache].sort((a,b)=>(pinsCache[b.uid]?1:0)-(pinsCache[a.uid]?1:0)||(b.lastAt||0)-(a.lastAt||0));
+  if(q) convos=convos.filter(c=>norm(dn(c.uid)+' '+c.uid).includes(q));
+  if(!convos.length){
+    list.innerHTML=q?'<div class="wa-empty">Aucun résultat</div>'
+      :'<div class="wa-empty"><b>Aucune discussion</b>Appuie sur « Nouveau » pour écrire à quelqu’un.</div>';
+    return;
+  }
+  list.innerHTML=convos.map(c=>{
+    const unread=c.read===false;
+    const mine=c.lastFrom===myId&&c.lastMsg;
+    return `<div class="th card${unread?' un':''}" data-uid="${esc(c.uid)}">
+      <img class="wa-av" src="${esc(avatarFor(c.uid,c.avatar))}" alt=""/>
+      <div class="m">
+        <div class="n"><span class="nm">${esc(dn(c.uid))}</span><span class="tm${unread?' new':''}">${pinsCache[c.uid]?`<i class="pinic">${ICO.pin}</i>`:''}${listTime(c.lastAt)}</span></div>
+        <div class="p"><span class="pv${unread?' new':''}">${mine?'<span class="you">Toi : </span>':''}${esc(c.lastMsg||'')}</span>${unread?`<span class="cnt">${c.unread||1}</span>`:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function convoId(a,b){ return [a,b].sort().join('__'); }
+
+// ── Conversation ───────────────────────────────────────────
+function closeChat(){
+  openConvoSeq++;
+  if(chatCleanup){ try{ chatCleanup(); }catch(e){} chatCleanup=null; }
+  currentChatCid=null;
+  const s=$('chat-screen');
+  if(s){ s.style.display='none'; s.innerHTML=''; s.style.height=''; s.style.top=''; s.style.bottom=''; }
+}
+
+async function openConvo(otherUid){
+  closeChat();
+  const myToken=++openConvoSeq;
+  const cid=convoId(myId,otherUid);
+  currentChatCid=cid;
+  $('msg-banner')?.classList.remove('show');
+
+  const screen=$('chat-screen');
+  screen.style.display='block';
+  screen.innerHTML=`
+    <div class="ch">
+      <div class="ch-head">
+        <button id="convo-back" class="ib" aria-label="Retour">${ICO.back}</button>
+        <span class="wa-avw" id="convo-avw"><img id="convo-avatar" class="wa-av sm" src="${esc(avatarFor(otherUid,''))}" alt="" style="cursor:pointer"/><i class="dot"></i></span>
+        <div id="convo-who" class="ch-who"><div class="nm">${esc(dn(otherUid))}</div><div id="convo-status" class="st"></div></div>
+        <button id="convo-more" class="ib" aria-label="Plus d'options">${ICO.dots}</button>
+      </div>
+      <div class="ch-body">
+        <div id="chat-msgs" class="ch-msgs"><div class="ch-empty">Chargement…</div></div>
+        <button id="chat-down" class="ch-down" aria-label="Aller au dernier message" style="display:none">${ICO.down}<span id="chat-down-n" class="wa-badge" style="display:none"></span></button>
+      </div>
+      <div id="chat-bar" class="ch-edit" style="display:none"><div class="bar-tx"><b id="bar-title"></b><span id="bar-text"></span></div><button id="bar-cancel" class="ib" aria-label="Annuler">✕</button></div>
+      <div class="ch-foot">
+        <div id="chat-pin-panel" class="ch-pins"></div>
+        <div class="ch-row">
+          <button id="chat-pin-btn" class="ib" aria-label="Emojis">${ICO.smile}</button>
+          <textarea id="chat-input" class="ch-input" rows="1" placeholder="Écrire à ${esc(dn(otherUid))}…" autocomplete="off"></textarea>
+          <button id="chat-send" class="ch-send" aria-label="Envoyer">${ICO.send}</button>
+        </div>
+      </div>
+    </div>`;
+
+  let localMsgs={},theirUnread=false,seenKeys=null,typingStopTimer=null,syncTimer=null,statusTimer=null;
+  let otherData={},blockedDirection=null,forceBottom=true,lastSeenVal=null,typingNow=false;
+  let editingId=null,replyTo=null,pendingNew=0;
+  const typingRef=ref(db,`msg1/typing/${cid}/${myId}`);
+  const typingOtherRef=ref(db,`msg1/typing/${cid}/${otherUid}`);
+  const chatRef=ref(db,`msg1/msgs/${cid}`);
+  const theirConvoRef=ref(db,`msg1/convos/${otherUid}/${myId}`);
+  const seenRef=ref(db,`msg1/users/${otherUid}/lastSeen`);
+
+  // Le clavier mobile réduit la zone visible : on ajuste la hauteur de l'écran de chat
+  const vv=window.visualViewport;
+  const fit=()=>{
+    const b=$('chat-msgs');
+    const near=b?b.scrollHeight-b.scrollTop-b.clientHeight<80:false;
+    screen.style.height=vv.height+'px';
+    screen.style.top=vv.offsetTop+'px';
+    screen.style.bottom='auto';
+    if(near&&b) b.scrollTop=b.scrollHeight;
+  };
+  if(vv){ vv.addEventListener('resize',fit); vv.addEventListener('scroll',fit); fit(); }
+
+  chatCleanup=()=>{
+    const inp=$('chat-input');
+    if(inp) drafts[cid]=inp.value;
+    if(syncTimer) clearInterval(syncTimer);
+    if(statusTimer) clearInterval(statusTimer);
+    if(typingStopTimer) clearTimeout(typingStopTimer);
+    off(chatRef); off(typingOtherRef); off(theirConvoRef); off(seenRef);
+    set(typingRef,null).catch(()=>{});
+    if(vv){ vv.removeEventListener('resize',fit); vv.removeEventListener('scroll',fit); }
+  };
+
+  $('convo-back').addEventListener('click',()=>{ closeChat(); showMessages(); });
+  $('convo-avatar').addEventListener('click',()=>showProfile(otherUid,true));
+  $('convo-who').addEventListener('click',()=>showProfile(otherUid,true));
+
+  // Statut sous le nom
+  let idleStatus='';
+  const computeIdle=()=>{
+    const sl=seenLabel(lastSeenVal);
+    idleStatus=contactNames[otherUid]?(sl?`${fmtPhone(otherUid)} · ${sl}`:fmtPhone(otherUid)):sl;
+  };
+  const setStatus=()=>{
+    const el=$('convo-status'); if(!el) return;
+    el.classList.toggle('typing',typingNow);
+    el.classList.toggle('online',!typingNow&&idleStatus.endsWith('en ligne'));
+    $('convo-avw')?.classList.toggle('on',idleStatus.endsWith('en ligne'));
+    el.textContent=typingNow?"en train d'écrire…":idleStatus;
+  };
+
+  // Infos de l'autre personne
+  const otherSnap=await get(ref(db,`msg1/users/${otherUid}`));
+  if(myToken!==openConvoSeq) return;
+  otherData=otherSnap.exists()?otherSnap.val():{};
+  $('convo-avatar').src=avatarFor(otherUid,otherData.photo);
+  lastSeenVal=otherData.lastSeen||null;
+  computeIdle(); setStatus();
+  onValue(seenRef,snap=>{ if(currentChatCid!==cid) return; lastSeenVal=snap.val(); computeIdle(); setStatus(); });
+  statusTimer=setInterval(()=>{ computeIdle(); setStatus(); },30000);
+
+  // Marquer comme lu
+  const myConvoSnap=await get(ref(db,`msg1/convos/${myId}/${otherUid}`));
+  if(myToken!==openConvoSeq) return;
+  if(myConvoSnap.exists()&&myConvoSnap.val().read===false){
+    await update(ref(db,`msg1/convos/${myId}/${otherUid}`),{read:true,unread:0});
+  }
+  if(myToken!==openConvoSeq) return;
+
+  const box=$('chat-msgs');
+  const input=$('chat-input');
+  const nearBottom=()=>box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  const snippet=m=>(m.text||'').slice(0,140);
+  const autoGrow=()=>{ input.style.height='auto'; input.style.height=Math.min(input.scrollHeight,120)+'px'; };
+
+  // ── Rendu des messages ──
+  const reactionsHTML=m=>{
+    const r=m.reactions;
+    if(!r) return '';
+    const counts={};
+    Object.keys(r).forEach(u=>{ counts[r[u]]=(counts[r[u]]||0)+1; });
+    const keys=Object.keys(counts);
+    if(!keys.length) return '';
+    return `<div class="rx">${keys.map(e=>`<button data-rx="${e}" class="${r[myId]===e?'on':''}">${e}${counts[e]>1?`<i>${counts[e]}</i>`:''}</button>`).join('')}</div>`;
+  };
+  const renderChat=()=>{
+    const wasNear=forceBottom||nearBottom();
+    const list=Object.keys(localMsgs).map(k=>({id:k,...localMsgs[k]})).sort((a,b)=>(a.at||0)-(b.at||0));
+    if(!list.length){
+      box.innerHTML=`<div class="ch-empty"><b>Dis bonjour à ${esc(dn(otherUid))}</b><div class="qk">${['Salut 👋','Ça va ?','Tu es dispo ?'].map(t=>`<button data-quick="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`;
+      return;
+    }
+    let unreadFrom=Infinity;
+    if(theirUnread){
+      let i=list.length-1;
+      while(i>=0&&list[i].from===myId) i--;
+      unreadFrom=i+1;
+    }
+    let html='',lastDay=null;
+    list.forEach((m,i)=>{
+      const at=m.at||Date.now();
+      const day=startOfDay(at);
+      if(day!==lastDay){ html+=`<div class="ch-day"><span>${dayLabel(at)}</span></div>`; lastDay=day; }
+      const mine=m.from===myId;
+      const prev=list[i-1];
+      const first=!prev||prev.from!==m.from||startOfDay(prev.at||at)!==day;
+      const tick=mine?(m._p?ICO.check:(i>=unreadFrom?ICO.checks:ICO.checks.replace('<svg','<svg class="seen"'))):'';
+      const attrs=`data-msg-id="${m.id}" data-msg-mine="${mine?'1':'0'}"`;
+      {
+        const nxt=list[i+1];
+        const lastRun=!nxt||nxt.from!==m.from||startOfDay(nxt.at||at)!==day;
+        const meta=lastRun?`<div class="mt">${m.editedAt?'modifié · ':''}${clock(at)}${mine?` · ${m._p?'envoi…':(i>=unreadFrom?'Envoyé':'Lu')}`:''}</div>`:'';
+        const quote=m.reply?`<div class="rq" data-goto="${esc(m.reply.id||'')}"><b>${m.reply.from===myId?'Toi':esc(dn(m.reply.from||''))}</b><span>${esc(m.reply.text||'')}</span></div>`:'';
+        html+=`<div class="bub-row ${mine?'out':'in'}${first?' first':''}" ${attrs}>
+          <div class="bub-wrap"><div class="bub ${mine?'out':'in'}${first?' first':''}">${quote}${linkify(m.text||'')}</div>${reactionsHTML(m)}${meta}</div>
+        </div>`;
+      }
+    });
+    box.innerHTML=html;
+    if(wasNear) box.scrollTop=box.scrollHeight;
+    forceBottom=false;
+  };
+
+  // Bouton « aller en bas »
+  const down=$('chat-down'),downN=$('chat-down-n');
+  const updateDown=()=>{
+    const far=box.scrollHeight-box.scrollTop-box.clientHeight>240;
+    if(!far) pendingNew=0;
+    down.style.display=far?'flex':'none';
+    downN.style.display=pendingNew?'flex':'none';
+    downN.textContent=pendingNew>9?'9+':String(pendingNew);
+  };
+  box.addEventListener('scroll',updateDown,{passive:true});
+  down.addEventListener('click',()=>{ pendingNew=0; box.scrollTo({top:box.scrollHeight,behavior:'smooth'}); });
+
+  // Barre « réponse » / « modification »
+  const showBar=()=>{
+    const bar=$('chat-bar');
+    if(editingId){
+      $('bar-title').textContent='Modifier le message';
+      $('bar-text').textContent=localMsgs[editingId]?.text||'';
+    }else if(replyTo){
+      $('bar-title').textContent=replyTo.from===myId?'Réponse à toi-même':`Réponse à ${dn(otherUid)}`;
+      $('bar-text').textContent=replyTo.text;
+    }
+    bar.style.display=(editingId||replyTo)?'flex':'none';
+  };
+  const stopEdit=()=>{ editingId=null; input.value=''; autoGrow(); showBar(); };
+  const startEdit=id=>{
+    const m=localMsgs[id]; if(!m) return;
+    replyTo=null; editingId=id;
+    input.value=m.text; autoGrow(); showBar(); input.focus();
+  };
+  const startReply=id=>{
+    const m=localMsgs[id]; if(!m) return;
+    if(editingId) stopEdit();
+    replyTo={id,from:m.from,text:snippet(m)};
+    showBar(); input.focus();
+  };
+  $('bar-cancel').addEventListener('click',()=>{ if(editingId) stopEdit(); else { replyTo=null; showBar(); } });
+
+  const react=async(id,e)=>{
+    const m=localMsgs[id]; if(!m) return;
+    const had=m.reactions?.[myId]===e;
+    const r={...(m.reactions||{})};
+    if(had) delete r[myId]; else r[myId]=e;
+    const nm={...m};
+    if(Object.keys(r).length) nm.reactions=r; else delete nm.reactions;
+    localMsgs[id]=nm;
+    renderChat();
+    const rr=ref(db,`msg1/msgs/${cid}/${id}/reactions/${myId}`);
+    try{ await (had?remove(rr):set(rr,e)); }catch(err){ toast('Réaction non envoyée','err'); }
+  };
+
+  const jumpTo=id=>{
+    const el=id&&box.querySelector(`[data-msg-id="${id}"]`);
+    if(!el){ toast('Message introuvable','err'); return; }
+    el.scrollIntoView({block:'center',behavior:'smooth'});
+    el.classList.add('flash');
+    setTimeout(()=>el.classList.remove('flash'),1300);
+  };
+
+  const openMsgMenu=(id,mine)=>{
+    const m=localMsgs[id];
+    if(!m||m._p) return;
+    const items=[{label:'Répondre',onClick:()=>startReply(id)}];
+    if(m.text) items.push({label:'Copier',onClick:()=>{ navigator.clipboard?.writeText(m.text).then(()=>toast('Message copié','ok')).catch(()=>{}); }});
+    if(mine&&!m.pin) items.push({label:'Modifier',icon:'logo/modifier.png',onClick:()=>startEdit(id)});
+    if(mine){
+      items.push({label:'Supprimer',icon:'logo/supprimer.png',danger:true,onClick:async()=>{
+        if(!(await confirmCustom('Supprimer ce message ?'))) return;
+        try{
+          delete localMsgs[id];
+          renderChat();
+          await remove(ref(db,`msg1/msgs/${cid}/${id}`));
+        }catch(err){ toast('Erreur lors de la suppression','err'); }
+      }});
+    }else{
+      items.push({label:'Signaler',icon:'logo/signaler.png',onClick:()=>openReportModal('message',otherUid,{cid,msgId:id,text:m.text,fromUid:m.from})});
+    }
+    openSheet(items,{emojis:REACTIONS,mine:m.reactions?.[myId],onEmoji:e=>react(id,e)});
+  };
+
+  // Appui long, clic droit, glisser pour répondre
+  let pressTimer=null,sx=0,sy=0,swEl=null,swDone=false;
+  const cancelPress=()=>{ if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; } };
+  const startPress=e=>{
+    const el=e.target.closest?.('[data-msg-id]');
+    if(!el||e.target.closest('a,[data-rx],[data-goto]')) return;
+    cancelPress();
+    pressTimer=setTimeout(()=>{ pressTimer=null; openMsgMenu(el.dataset.msgId,el.dataset.msgMine==='1'); },450);
+  };
+  box.addEventListener('touchstart',e=>{
+    startPress(e);
+    const t=e.touches[0];
+    sx=t.clientX; sy=t.clientY; swDone=false;
+    swEl=e.target.closest('.bub-row,.pin-row');
+  },{passive:true});
+  box.addEventListener('touchmove',e=>{
+    const t=e.touches[0];
+    const dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dy)>12||Math.abs(dx)>12) cancelPress();
+    if(!swEl||swDone) return;
+    if(dx>0&&Math.abs(dy)<24){
+      swEl.style.transform=`translateX(${Math.min(dx,64)}px)`;
+      if(dx>56){ swDone=true; swEl.style.transform=''; navigator.vibrate?.(10); startReply(swEl.dataset.msgId); }
+    }
+  },{passive:true});
+  const endTouch=()=>{
+    cancelPress();
+    const el=swEl; swEl=null;
+    if(el){ el.style.transition='transform .15s'; el.style.transform=''; setTimeout(()=>{ el.style.transition=''; },200); }
+  };
+  box.addEventListener('touchend',endTouch);
+  box.addEventListener('touchcancel',endTouch);
+  box.addEventListener('mousedown',startPress);
+  box.addEventListener('mouseup',cancelPress);
+  box.addEventListener('mouseleave',cancelPress);
+  box.addEventListener('contextmenu',e=>{
+    const el=e.target.closest?.('[data-msg-id]');
+    if(!el) return;
+    e.preventDefault(); cancelPress();
+    openMsgMenu(el.dataset.msgId,el.dataset.msgMine==='1');
+  });
+  box.addEventListener('click',e=>{
+    const rx=e.target.closest('[data-rx]');
+    if(rx){ const row=rx.closest('[data-msg-id]'); if(row) react(row.dataset.msgId,rx.dataset.rx); return; }
+    const q=e.target.closest('[data-goto]');
+    if(q){ jumpTo(q.dataset.goto); return; }
+    const qk=e.target.closest('[data-quick]');
+    if(qk){ input.value=qk.dataset.quick; sendMsg(); }
+  });
+
+  // ── Synchronisation ──
+  const markIncomingRead=()=>{
+    if(!seenKeys) return 0;
+    const fresh=Object.keys(localMsgs).filter(k=>!seenKeys.has(k)&&localMsgs[k].from!==myId);
+    Object.keys(localMsgs).forEach(k=>seenKeys.add(k));
+    if(fresh.length) update(ref(db,`msg1/convos/${myId}/${otherUid}`),{read:true,unread:0}).catch(()=>{});
+    return fresh.length;
+  };
+  const applySnap=snap=>{
+    const fresh={};
+    if(snap.exists()) snap.forEach(c=>{ fresh[c.key]=c.val(); });
+    Object.keys(localMsgs).forEach(k=>{ if(localMsgs[k]._p&&!fresh[k]) fresh[k]=localMsgs[k]; });
+    localMsgs=fresh;
+    const near=nearBottom();
+    const n=markIncomingRead();
+    renderChat();
+    if(n&&!near) pendingNew+=n;
+    updateDown();
+  };
+  const syncChat=async()=>{
+    if(currentChatCid!==cid) return;
+    try{ applySnap(await get(chatRef)); }catch(e){}
+  };
+
+  await syncChat();
+  if(myToken!==openConvoSeq) return;
+  seenKeys=new Set(Object.keys(localMsgs));
+  onValue(chatRef,snap=>{ if(currentChatCid===cid) applySnap(snap); });
+  syncTimer=setInterval(syncChat,6000);
+
+  // Coches « lu » : l'autre personne n'a pas encore ouvert la conversation
+  onValue(theirConvoRef,snap=>{
+    if(currentChatCid!==cid) return;
+    const v=snap.val();
+    const un=!!v&&v.lastFrom===myId&&v.read===false;
+    if(un!==theirUnread){ theirUnread=un; renderChat(); }
+  });
+
+  // « en train d'écrire… »
+  onValue(typingOtherRef,snap=>{
+    if(currentChatCid!==cid) return;
+    const val=snap.val();
+    typingNow=!!val&&(Date.now()-val.at)<5000;
+    setStatus();
+  });
+
+  // ── Blocage ──
+  const applyBlockUI=()=>{
+    const pinB=$('chat-pin-btn'),send=$('chat-send');
+    if(!input) return;
+    const blocked=blockedDirection!==null;
+    input.disabled=blocked; if(pinB) pinB.disabled=blocked; if(send) send.disabled=blocked;
+    input.placeholder=blockedDirection==='me'?`Tu as bloqué ${dn(otherUid)}`:blockedDirection==='them'?'Tu ne peux pas écrire ici':`Écrire à ${dn(otherUid)}…`;
+  };
+  const checkNotBlocked=async()=>{
+    const [iBlockedThem,theyBlockedMe]=await Promise.all([
+      get(ref(db,`msg1/blocks/${myId}/${otherUid}`)),
+      get(ref(db,`msg1/blocks/${otherUid}/${myId}`))
+    ]);
+    blockedDirection=iBlockedThem.exists()?'me':(theyBlockedMe.exists()?'them':null);
+    applyBlockUI();
+    if(blockedDirection==='me'){ toast(`Tu as bloqué ${dn(otherUid)}, débloque-le pour lui écrire`,'err'); return false; }
+    if(blockedDirection==='them'){ toast(`Tu ne peux pas écrire à ${dn(otherUid)}`,'err'); return false; }
+    return true;
+  };
+  checkNotBlocked().catch(()=>{});
+
+  // ── Envoi ──
+  const writeConvos=async preview=>{
+    const now=Date.now();
+    await set(ref(db,`msg1/convos/${myId}/${otherUid}`),{uid:otherUid,avatar:otherData.photo||'',lastMsg:preview,lastAt:now,lastFrom:myId,read:true,unread:0});
+    let prevUnread=0;
+    try{
+      const s=await get(theirConvoRef);
+      if(s.exists()&&s.val().read===false) prevUnread=s.val().unread||1;
+    }catch(e){}
+    await set(theirConvoRef,{uid:myId,avatar:myData.photo||'',lastMsg:preview,lastAt:now,lastFrom:myId,read:false,unread:prevUnread+1});
+  };
+  const stopTyping=()=>{
+    if(typingStopTimer){ clearTimeout(typingStopTimer); typingStopTimer=null; }
+    set(typingRef,null).catch(()=>{});
+  };
+
+  const sendMsg=async()=>{
+    const text=input.value.trim();
+    if(!text) return;
+
+    if(editingId){
+      const id=editingId;
+      stopEdit();
+      if(!localMsgs[id]) return;
+      const editedAt=Date.now();
+      localMsgs[id]={...localMsgs[id],text,editedAt};
+      renderChat();
+      try{ await update(ref(db,`msg1/msgs/${cid}/${id}`),{text,editedAt}); }
+      catch(err){ toast('Erreur lors de la modification','err'); }
+      return;
+    }
+
+    if(!(await checkNotBlocked())) return;
+    input.value=''; autoGrow();
+    stopTyping();
+    const msgKey='m'+Date.now()+Math.random().toString(36).slice(2,8);
+    const msg={from:myId,text,at:Date.now()};
+    if(replyTo) msg.reply=replyTo;
+    replyTo=null; showBar();
+    localMsgs[msgKey]={...msg,_p:1};
+    forceBottom=true;
+    renderChat();
+    try{
+      await set(ref(db,`msg1/msgs/${cid}/${msgKey}`),msg);
+      await writeConvos(text);
+      if(localMsgs[msgKey]){ delete localMsgs[msgKey]._p; renderChat(); }
+    }catch(err){
+      delete localMsgs[msgKey];
+      renderChat();
+      input.value=text; autoGrow();
+      toast('Message non envoyé','err');
+    }
+  };
+
+  // Brouillon + saisie
+  input.value=drafts[cid]||'';
+  autoGrow();
+  const coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+  $('chat-send').addEventListener('click',sendMsg);
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!coarse&&!e.isComposing){ e.preventDefault(); sendMsg(); }
+  });
+  input.addEventListener('focus',()=>closePinPanel());
+  input.addEventListener('input',()=>{
+    autoGrow();
+    if(input.value.trim()){
+      set(typingRef,{at:Date.now()}).catch(()=>{});
+      if(typingStopTimer) clearTimeout(typingStopTimer);
+      typingStopTimer=setTimeout(()=>{ set(typingRef,null).catch(()=>{}); typingStopTimer=null; },3000);
+    }else stopTyping();
+  });
+
+  // ── Panneau d'emojis ──
+  const pinPanel=$('chat-pin-panel');
+  pinPanel.innerHTML='<button data-emo="😀">😀</button><button data-emo="😂">😂</button><button data-emo="🤣">🤣</button><button data-emo="🥹">🥹</button><button data-emo="😍">😍</button><button data-emo="😘">😘</button><button data-emo="😎">😎</button><button data-emo="🤔">🤔</button><button data-emo="😅">😅</button><button data-emo="😭">😭</button><button data-emo="😡">😡</button><button data-emo="😴">😴</button><button data-emo="🥳">🥳</button><button data-emo="😇">😇</button><button data-emo="🙂">🙂</button><button data-emo="😉">😉</button><button data-emo="😬">😬</button><button data-emo="🤗">🤗</button><button data-emo="😢">😢</button><button data-emo="😮">😮</button><button data-emo="👍">👍</button><button data-emo="👎">👎</button><button data-emo="👏">👏</button><button data-emo="🙏">🙏</button><button data-emo="💪">💪</button><button data-emo="🙌">🙌</button><button data-emo="🤝">🤝</button><button data-emo="👀">👀</button><button data-emo="🔥">🔥</button><button data-emo="❤️">❤️</button><button data-emo="💔">💔</button><button data-emo="🎉">🎉</button><button data-emo="✨">✨</button><button data-emo="💯">💯</button><button data-emo="✅">✅</button><button data-emo="❌">❌</button><button data-emo="☕">☕</button><button data-emo="🍕">🍕</button><button data-emo="🎵">🎵</button><button data-emo="📞">📞</button>';
+  const closePinPanel=()=>{ pinPanel.style.display='none'; };
+  pinPanel.querySelectorAll('[data-emo]').forEach(b=>b.addEventListener('click',()=>{ const p=input.selectionStart??input.value.length; input.setRangeText(b.dataset.emo,p,input.selectionEnd??p,'end'); input.dispatchEvent(new Event('input')); }));
+  $('chat-pin-btn').addEventListener('click',()=>{ pinPanel.style.display=pinPanel.style.display==='flex'?'none':'flex'; });
+
+  // ── Menu ⋮ de la conversation ──
+  $('convo-more').addEventListener('click',async()=>{
+    let isBlocked=false;
+    try{ isBlocked=(await get(ref(db,`msg1/blocks/${myId}/${otherUid}`))).exists(); }catch(e){}
+    const pinned=!!pinsCache[otherUid];
+    openSheet([
+      {label:'Voir le profil',onClick:()=>showProfile(otherUid,true)},
+      {label:pinned?'Désépingler la discussion':'Épingler la discussion',onClick:()=>{
+        (pinned?remove(ref(db,`msg1/pins/${myId}/${otherUid}`)):set(ref(db,`msg1/pins/${myId}/${otherUid}`),true)).then(()=>toast(pinned?'Discussion désépinglée':'Discussion épinglée','ok')).catch(fail);
+      }},
+      {label:isBlocked?'Débloquer':'Bloquer',icon:'logo/bloquer.png',danger:!isBlocked,onClick:async()=>{
+        try{
+          if(isBlocked){
+            await remove(ref(db,`msg1/blocks/${myId}/${otherUid}`));
+            toast(`${dn(otherUid)} débloqué`,'ok');
+          }else{
+            if(!(await confirmCustom(`Bloquer ${dn(otherUid)} ? Cette personne ne pourra plus t'envoyer de messages.`,{okLabel:'Bloquer'}))) return;
+            await set(ref(db,`msg1/blocks/${myId}/${otherUid}`),{at:Date.now()});
+            toast(`${dn(otherUid)} bloqué`,'ok');
+          }
+          checkNotBlocked().catch(()=>{});
+        }catch(err){ toast('Erreur, réessaie','err'); }
+      }},
+      {label:'Signaler',icon:'logo/signaler.png',onClick:()=>openReportModal('user',otherUid)}
+    ]);
+  });
+}
+
+// ── PETITS OUTILS D'INTERFACE ──────────────────────────────
+const SVG=p=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const PEN='<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>';
+const CAM='<path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>';
+
+// Fenêtre basse avec un ou plusieurs champs. fields: [{label,value,max,type}]
+function openForm(title,fields,okLabel,onSave){
+  document.getElementById('edit-field')?.remove();
+  const ov=document.createElement('div');
+  ov.id='edit-field';
+  ov.className='wa-sheet-bg';
+  ov.innerHTML=`<div class="wa-sheet" style="padding:14px 16px max(16px,env(safe-area-inset-bottom))">
+    <div class="lbl-s">${esc(title)}</div>
+    ${fields.map((f,i)=>`<div style="margin-bottom:10px">${f.label?`<div class="lbl-m">${esc(f.label)}</div>`:''}${f.html||`<input class="inp" data-f="${i}" maxlength="${f.max||60}" type="${f.type||'text'}" value="${esc(f.value||'')}"/>`}</div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:4px"><button class="ef-b" id="ef-cancel">Annuler</button><button class="ef-b ok" id="ef-ok">${esc(okLabel)}</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+  $('ef-cancel').addEventListener('click',()=>ov.remove());
+  $('ef-ok').addEventListener('click',async()=>{
+    const vals=[...ov.querySelectorAll('[data-f],[data-v]')].map(el=>el.value.trim());
+    if(await onSave(vals)!==false) ov.remove();
+  });
+  ov.querySelector('input,select')?.focus();
+}
+
+// ── PARAMÈTRES ─────────────────────────────────────────────
+function showSettings(){
+  showPage('settings');
+  const on=!myData.hideSeen;
+  $('page-settings').innerHTML=`<div class="pg">
+    <div class="hd"><div style="display:flex;align-items:center;gap:10px"><button class="hb" id="set-back" aria-label="Retour">${ICO.back}</button><h1>Réglages</h1></div></div>
+    <div class="lb2" style="margin-top:6px">Confidentialité</div>
+    <div class="card set-card"><div class="srow"><span class="sri">${ICO.eye}</span><div class="srt"><b>Statut en ligne</b><span>Visible par tes contacts</span></div><button class="sw${on?' on':''}" id="set-presence" role="switch" aria-checked="${on}" aria-label="Statut en ligne"></button></div></div>
+    <div class="lb2">Compte</div>
+    <div class="card set-card">
+      <button class="srow" id="set-pwd"><span class="sri">${ICO.lock}</span><div class="srt"><b>Mot de passe</b></div>${ICO.arr}</button>
+      <button class="srow" id="set-logout"><span class="sri">${ICO.out}</span><div class="srt"><b>Se déconnecter</b></div></button>
+    </div>
+    <button class="danger-card" id="set-delete">${ICO.trash}<div><b>Supprimer mon compte</b><span>Définitif, sans retour</span></div></button>
+  </div>`;
+  $('set-back').addEventListener('click',()=>showProfile(myId));
+  $('set-pwd').addEventListener('click',openChangePasswordPage);
+  $('set-presence').addEventListener('click',async()=>{
+    const hide=!myData.hideSeen;
+    try{
+      await update(ref(db,`msg1/users/${myId}`),{hideSeen:hide,lastSeen:hide?null:Date.now()});
+      myData.hideSeen=hide;
+      toast(hide?'Statut en ligne masqué':'Statut en ligne visible','ok');
+      showSettings();
+    }catch(e){ toast('Erreur, réessaie','err'); }
+  });
+  $('set-logout').addEventListener('click',async()=>{
+    if(await confirmCustom('Se déconnecter ?',{okLabel:'Se déconnecter',danger:false})) doLogout();
+  });
+  $('set-delete').addEventListener('click',openDeleteAccountPage);
+}
+
+// ── PROFIL ─────────────────────────────────────────────────
+$('av-edit-input').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value='';
+  if(!f||!myId) return;
+  try{
+    const photo=await compress(f,160,0.75);
+    await update(ref(db,`msg1/users/${myId}`),{photo});
+    myData.photo=photo;
+    toast('Photo mise à jour','ok');
+    if(currentPage==='profile') showProfile(myId);
+  }catch(err){ toast('Impossible de changer la photo','err'); }
+});
+
+async function shareContact(){
+  const txt=`Retrouve-moi sur Tark : ${fmtPhone(myId)}`;
+  try{
+    if(navigator.share){ await navigator.share({title:'Tark',text:txt}); return; }
+    await navigator.clipboard.writeText(txt);
+    toast('Numéro copié','ok');
+  }catch(e){}
+}
+
+async function showProfile(uid,fromChat=false){
+  uid=uid||myId;
+  showPage('profile');
+  const page=$('page-profile');
+  const mine=uid===myId;
+  page.innerHTML='<div class="wa-empty">Chargement…</div>';
+  let u=mine?myData:null;
+  if(!mine){ try{ u=(await get(ref(db,`msg1/users/${uid}`))).val(); }catch(e){} }
+  if(currentPage!=='profile') return;
+  if(!u){ page.innerHTML='<div class="wa-empty"><b>Profil introuvable</b>Ce compte n’existe plus.</div>'; return; }
+  profCache[uid]=u;
+  const saved=contactNames[uid];
+  const title=mine?(u.name||fmtPhone(uid)):(saved||fmtPhone(uid));
+  let blocked=false;
+  if(!mine){ try{ blocked=(await get(ref(db,`msg1/blocks/${myId}/${uid}`))).exists(); }catch(e){} }
+  const seen=!mine&&!u.hideSeen?seenLabel(u.lastSeen):'';
+  const since=u.createdAt?new Date(u.createdAt).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):'';
+  const row=(label,val,id,edit)=>`<div class="pf-row${edit?' edit':''}" id="${id}"><div><small>${label}</small><div class="v">${esc(val||'—')}</div></div>${edit?`<span class="pen">${ICO.pen}</span>`:''}</div>`;
+  page.innerHTML=`<div class="pf3">
+    <div class="pf3-hd">
+      ${fromChat?`<button class="hb wb" id="btn-back-from-profile" aria-label="Retour">${ICO.back}</button>`:'<span></span>'}
+      ${mine?`<div class="hd-r"><button class="hb wb" id="pf-gear" aria-label="Réglages">${ICO.gear}</button><button class="hb wb" id="pf-edit" aria-label="Modifier le profil">${ICO.pen}</button></div>`:''}
+      <img class="pf3-av" id="pf-av" src="${esc(avatarFor(uid,u.photo,mine?u.name:(saved||'')))}" alt=""/>
+    </div>
+    <div class="pf3-body">
+      <div class="pf3-name fr">${esc(title)}</div>
+      <div class="pf3-num">${fmtPhone(uid)}</div>
+      ${seen?`<div class="pf-st${seen==='en ligne'?' on':''}" style="margin-top:6px">${seen}</div>`:''}
+    </div>
+    <div class="card pf-card">
+      ${mine?row('Infos',u.bio,'pf-r-bio',true)+row('Membre depuis',since,'pf-r-since',false)
+            :row('Se présente comme',u.name,'pf-r-theirs',false)+row('Infos',u.bio,'pf-r-bio',false)}
+    </div>
+    ${mine?`<button class="pf-share" id="pf-share">${ICO.share}Partager mon contact</button>`:`<div class="card pf-acts2">
+      <button class="pf-act main" id="pf-msg">Envoyer un message</button>
+      <button class="pf-act" id="pf-save">${saved?'Modifier le nom du contact':'Enregistrer dans mes contacts'}</button>
+      <button class="pf-act red" id="pf-block">${blocked?'Débloquer':'Bloquer'}</button>
+      <button class="pf-act red" id="pf-report">Signaler</button>
+    </div>`}
+  </div>`;
+  if(fromChat) $('btn-back-from-profile').addEventListener('click',()=>{ showMessages(); openConvo(uid); });
+  if(mine){
+    const editName=()=>openForm('Ton nom',[{value:u.name,max:30}],'Enregistrer',async([v])=>{
+      if(!v){ toast('Le nom ne peut pas être vide','err'); return false; }
+      await update(ref(db,`msg1/users/${myId}`),{name:v}); myData.name=v; showProfile(myId);
+    });
+    const editBio=()=>openForm('Tes infos',[{value:u.bio,max:80}],'Enregistrer',async([v])=>{
+      await update(ref(db,`msg1/users/${myId}`),{bio:v}); myData.bio=v; showProfile(myId);
+    });
+    $('pf-gear').addEventListener('click',showSettings);
+    $('pf-edit').addEventListener('click',()=>openSheet([
+      {label:'Changer la photo',onClick:()=>$('av-edit-input').click()},
+      {label:'Modifier mon nom',onClick:editName},
+      {label:'Modifier mes infos',onClick:editBio}
+    ]));
+    $('pf-av').addEventListener('click',()=>$('av-edit-input').click());
+    $('pf-r-bio').addEventListener('click',editBio);
+    $('pf-share').addEventListener('click',shareContact);
+  }else{
+    $('pf-msg').addEventListener('click',()=>{ showMessages(); openConvo(uid); });
+    $('pf-save').addEventListener('click',()=>openForm('Nom du contact',[{value:saved||u.name||'',max:30}],'Enregistrer',async([v])=>{
+      await (v?set(ref(db,`msg1/contacts/${myId}/${uid}`),v):remove(ref(db,`msg1/contacts/${myId}/${uid}`)));
+      setTimeout(()=>{ if(currentPage==='profile') showProfile(uid,fromChat); },250);
+    }));
+    $('pf-block').addEventListener('click',async()=>{
+      try{
+        if(blocked) await remove(ref(db,`msg1/blocks/${myId}/${uid}`));
+        else{
+          if(!(await confirmCustom(`Bloquer ${title} ? Cette personne ne pourra plus t’envoyer de messages.`,{okLabel:'Bloquer'}))) return;
+          await set(ref(db,`msg1/blocks/${myId}/${uid}`),{at:Date.now()});
+        }
+        toast(blocked?'Contact débloqué':'Contact bloqué','ok');
+        showProfile(uid,fromChat);
+      }catch(e){ toast('Erreur, réessaie','err'); }
+    });
+    $('pf-report').addEventListener('click',()=>openReportModal('user',uid));
+  }
+}
+
+// ── CONTACTS (synchronisation) ─────────────────────────────
+async function loadContactProfiles(){
+  const ids=Object.keys(contactNames).filter(id=>!profCache[id]);
+  for(let i=0;i<ids.length;i+=25){
+    await Promise.all(ids.slice(i,i+25).map(async id=>{
+      try{ const s=await get(ref(db,`msg1/users/${id}`)); if(s.exists()) profCache[id]=s.val(); }catch(e){}
+    }));
+  }
+}
+
+async function showContacts(){
+  showPage('contacts');
+  $('page-contacts').innerHTML=`<div class="pg">
+    ${pageHead('Contacts',`<button class="hb" id="btn-csearch" aria-label="Rechercher">${ICO.search}</button>`)}
+    <div class="wa-search" id="contact-search-bar" style="display:none">${ICO.search}<input id="contact-search" placeholder="Rechercher ou saisir un numéro" autocomplete="off"/></div>
+    <div class="syncc">
+      <div class="sc-tx"><b class="fr">Retrouve tes amis sur Tark</b><span>Seuls ceux déjà inscrits sont ajoutés.</span><button id="ct-sync">${ICO.sync}Synchroniser</button></div>
+      <div class="sc-av"><i>${ICO.user1}</i><i>${ICO.user1}</i></div>
+    </div>
+    <div id="contacts-body"></div>
+    <input type="file" id="vcf-input" accept=".vcf,text/vcard,text/x-vcard" style="display:none"/>
+  </div>`;
+  $('btn-csearch').addEventListener('click',()=>{
+    const bar=$('contact-search-bar'),show=bar.style.display==='none';
+    bar.style.display=show?'flex':'none';
+    if(show) $('contact-search').focus(); else { $('contact-search').value=''; renderContacts(); }
+  });
+  $('contact-search').addEventListener('input',renderContacts);
+  $('ct-sync').addEventListener('click',openSyncMenu);
+  $('vcf-input').addEventListener('change',async e=>{
+    const f=e.target.files[0]; e.target.value='';
+    if(f) syncContacts(parseVcf(await f.text()));
+  });
+  $('contacts-body').addEventListener('click',e=>{
+    const el=e.target.closest('[data-uid],[data-new]');
+    if(!el) return;
+    if(el.dataset.new) startChatWithNumber(el.dataset.new);
+    else if(e.target.closest('[data-profile]')) showProfile(el.dataset.uid);
+    else openConvo(el.dataset.uid);
+  });
+  renderContacts();
+  await loadContactProfiles();
+  if(currentPage==='contacts') renderContacts();
+}
+
+function renderContacts(){
+  const body=$('contacts-body');
+  if(!body) return;
+  const raw=($('contact-search')?.value||'').trim();
+  const q=norm(raw),qd=raw.replace(/\D/g,'');
+  let items=Object.keys(contactNames).map(uid=>({uid,name:contactNames[uid]||fmtPhone(uid)}));
+  items.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  if(q) items=items.filter(c=>norm(c.name).includes(q)||(qd&&c.uid.includes(qd)));
+  let html='';
+  const typed=qd.length>=6?toPhone(raw,myData.cc||'33'):null;
+  if(typed&&typed!==myId&&!contactNames[typed]) html+=`<div class="th-list"><div class="th card" data-new="${typed}"><span class="ct-ico">${ICO.chat}</span><div class="m"><div class="n"><span class="nm">Écrire au ${fmtPhone(typed)}</span></div></div></div></div>`;
+  if(!items.length&&!html){
+    body.innerHTML=q?'<div class="wa-empty">Aucun contact trouvé</div>':'<div class="wa-empty"><b>Aucun contact</b>Synchronise tes contacts pour retrouver ceux qui utilisent déjà Tark.</div>';
+    return;
+  }
+  if(items.length){
+    html+=`<div class="lb2">Sur Tark · ${items.length}</div><div class="cgrid">${items.map(c=>{
+      const p=profCache[c.uid]||{};
+      const online=!p.hideSeen&&p.lastSeen&&Date.now()-p.lastSeen<ONLINE_MS;
+      return `<div class="card ccard" data-uid="${esc(c.uid)}"><span class="wa-avw big"><img class="wa-av" data-profile="1" src="${esc(avatarFor(c.uid,p.photo))}" alt=""/>${online?'<i class="dot"></i>':''}</span><b>${esc(c.name)}</b><span class="sub">${online?'en ligne':fmtPhone(c.uid)}</span></div>`;
+    }).join('')}</div>`;
+  }
+  body.innerHTML=html;
+}
+
+async function startChatWithNumber(id){
+  try{
+    if(!(await get(ref(db,`msg1/users/${id}/name`))).exists()){ toast('Ce numéro n’est pas encore sur Tark','err'); return; }
+    openConvo(id);
+  }catch(e){ toast('Erreur réseau','err'); }
+}
+
+function parseVcf(txt){
+  const out=[];
+  txt.replace(/\r/g,'').replace(/\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1).forEach(card=>{
+    const fn=(card.match(/^FN[^:\n]*:(.*)$/mi)||[])[1]||'';
+    const tels=[...card.matchAll(/^(?:item\d+\.)?TEL[^:\n]*:(.*)$/gmi)].map(m=>m[1].trim());
+    if(tels.length) out.push({name:fn.trim(),tels});
+  });
+  return out;
+}
+
+async function pickContacts(){
+  try{
+    const res=await navigator.contacts.select(['name','tel'],{multiple:true});
+    syncContacts(res.map(c=>({name:(c.name&&c.name[0])||'',tels:c.tel||[]})));
+  }catch(e){ if(e.name!=='AbortError') toast('Impossible d’accéder à tes contacts','err'); }
+}
+
+// Cherche quels numéros ont un compte et les enregistre avec le nom du carnet d'adresses
+async function syncContacts(list){
+  const cc=myData.cc||'33';
+  const names=new Map();
+  list.forEach(c=>c.tels.forEach(t=>{
+    const id=toPhone(t,cc);
+    if(id&&id!==myId&&!names.has(id)) names.set(id,c.name);
+  }));
+  const ids=[...names.keys()].slice(0,800);
+  if(!ids.length){ toast('Aucun numéro trouvé','err'); return; }
+  toast(`Recherche de ${ids.length} numéros…`);
+  const found={};
+  for(let i=0;i<ids.length;i+=25){
+    await Promise.all(ids.slice(i,i+25).map(async id=>{
+      try{
+        const s=await get(ref(db,`msg1/users/${id}`));
+        if(s.exists()){ profCache[id]=s.val(); found[id]=names.get(id)||s.val().name||fmtPhone(id); }
+      }catch(e){}
+    }));
+  }
+  const n=Object.keys(found).length;
+  if(!n){ toast('Aucun de ces contacts n’est encore sur Tark','err'); return; }
+  try{
+    await update(ref(db,`msg1/contacts/${myId}`),found);
+    toast(`${n} contact${n>1?'s':''} trouvé${n>1?'s':''} sur Tark`,'ok');
+  }catch(e){ toast('Erreur, réessaie','err'); }
+}
+
+function openAddContact(){
+  openForm('Nouveau contact',[
+    {label:'Nom',value:'',max:30},
+    {label:'Numéro',html:`<div class="phone-row"><select class="inp" data-v="cc">${ccOptions()}</select><input class="inp" data-v="tel" type="tel" inputmode="tel" placeholder="6 12 34 56 78"/></div>`}
+  ],'Ajouter',async vals=>{
+    const [name,cc,tel]=vals;
+    const id=toPhone(tel,cc);
+    if(!name||!id){ toast('Nom et numéro valides requis','err'); return false; }
+    if(id===myId){ toast('C’est ton propre numéro','err'); return false; }
+    try{
+      const s=await get(ref(db,`msg1/users/${id}`));
+      if(!s.exists()){ toast('Ce numéro n’est pas encore sur Tark','err'); return false; }
+      profCache[id]=s.val();
+      await set(ref(db,`msg1/contacts/${myId}/${id}`),name);
+      toast('Contact ajouté','ok');
+    }catch(e){ toast('Erreur réseau','err'); return false; }
+  });
+}
+
+function openSyncMenu(){
+  document.getElementById('sync-sheet')?.remove();
+  const opts=[];
+  if(navigator.contacts&&navigator.contacts.select) opts.push(['Choisir dans mes contacts',ICO.users1,pickContacts]);
+  opts.push(['Importer un fichier .vcf',ICO.file,()=>$('vcf-input').click()]);
+  opts.push(['Ajouter un numéro',ICO.add,openAddContact]);
+  const ov=document.createElement('div');
+  ov.id='sync-sheet';
+  ov.className='wa-sheet-bg';
+  ov.innerHTML=`<div class="wa-sheet sync-sh"><div class="wa-grab"></div><div class="sh-t fr">Synchroniser mes contacts</div><div class="sh-s">On compare les numéros. Seuls ceux déjà sur Tark sont gardés.</div>${opts.map((o,i)=>`<button class="so" data-i="${i}"><span class="soi">${o[1]}</span>${esc(o[0])}</button>`).join('')}</div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+  ov.querySelectorAll('.so').forEach(b=>b.addEventListener('click',()=>{ ov.remove(); opts[+b.dataset.i][2](); }));
+}
+
+// ── BOOT ───────────────────────────────────────────────────
+async function boot(){
+  const s=loadS();
+  if(s?.id){
+    try{
+      const u=await get(ref(db,`msg1/users/${s.id}`));
+      if(u.exists()){ myId=s.id; myData=u.val(); bootApp(); return; }
+    }catch(e){}
+    clearS();
+  }
+  $('auth-screen').classList.remove('hidden');
+  $('auth-screen').classList.add('visible');
+}
+boot();
+
+</script>
+</body>
+</html>
